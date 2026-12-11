@@ -1,0 +1,13 @@
+<resources>
+    <!-- Window theme behind Compose. Colours on screen come from CaloriqTheme. -->
+    <style name="Theme.Caloriq" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <style name="Theme.Caloriq.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/emerald_600</item>
+        <item name="postSplashScreenTheme">@style/Theme.Caloriq</item>
+    </style>
+</resources>

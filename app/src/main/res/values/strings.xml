@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">Caloriq</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_diary">Diary</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="today_title">Today</string>
+    <string name="today_empty_title">Your day starts here</string>
+    <string name="today_empty_body">Meals, snacks and your daily calorie balance will appear on this screen.</string>
+    <string name="today_calories_remaining">kcal remaining</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
+
+    <string name="diary_title">Diary</string>
+    <string name="diary_empty_title">No history yet</string>
+    <string name="diary_empty_body">Every day you log will be kept here, on this device, ready to review.</string>
+
+    <string name="progress_title">Progress</string>
+    <string name="progress_empty_title">Track your journey</string>
+    <string name="progress_empty_body">Weight trends and nutrition insights will be charted here.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic colour</string>
+    <string name="settings_dynamic_color_body">Use wallpaper colours instead of emerald</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_privacy_title">Your data stays on this device</string>
+    <string name="settings_privacy_body">Caloriq needs no account, subscription or cloud service.</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <string name="coming_soon">Coming soon</string>
+</resources>

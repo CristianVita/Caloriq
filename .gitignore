@@ -1,0 +1,44 @@
+# Gradle and Kotlin caches / build outputs
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration
+local.properties
+*.iml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Signing keys and keystores
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Secrets and API keys
+.env
+.env.*
+secrets.properties
+secret.properties
+apikeys.properties
+*.pem
+*.p12
+google-services.json
+
+# Logs
+*.log
+
+# Claude Code local settings
+.claude/settings.local.json

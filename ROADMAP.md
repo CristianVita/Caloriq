@@ -1,0 +1,79 @@
+# Caloriq roadmap
+
+Each milestone is built, tested and reviewed on its own before the next one
+starts. Everything listed under "Core" works offline with no account.
+
+## ✅ Milestone 0: Foundation (v0.1.0)
+
+- [x] Development environment inspected; Gradle wrapper, AGP 9.5, Kotlin 2.5
+- [x] Single-module project with layered, feature-based packages
+- [x] Emerald Material 3 theme with light and dark modes, extended macro colours
+- [x] Persisted theme preference (System / Light / Dark, optional dynamic colour)
+- [x] Adaptive navigation (bottom bar / rail) with Navigation 3 and per-tab back stacks
+- [x] Placeholder screens: Today, Diary, Progress, Settings
+- [x] Splash screen, adaptive launcher icon, edge-to-edge
+- [x] Unit tests for navigation behaviour; debug and release builds compile
+
+## Core
+
+### Milestone 1: Food database and manual logging
+- [ ] Room database (`CaloriqDatabase`) with exported schemas and migration tests
+- [ ] Food entity: name, brand, serving sizes, kcal, protein, carbs, fat, fibre, sugar, salt
+- [ ] Create, edit and delete custom foods
+- [ ] Log a food to a day with a quantity in grams, millilitres or servings
+- [ ] Today screen shows real totals in the summary card
+
+### Milestone 2: Unlimited meals and snacks
+- [ ] User-defined meal slots (breakfast, lunch, snacks… as many as needed, reorderable)
+- [ ] Copy a meal or a whole day; recent and favourite foods
+- [ ] Saved recipes and combos built from several foods
+
+### Milestone 3: Goals and profile
+- [ ] Daily calorie and macro targets (manual, or calculated from profile data)
+- [ ] Optional per-weekday targets
+- [ ] Units (metric / imperial) and first-run onboarding
+
+### Milestone 4: Diary and history
+- [ ] Calendar browsing of past days
+- [ ] Day detail with per-meal breakdown
+
+### Milestone 5: Kitchen scale workflow
+- [ ] Fast gram-entry keypad, tare-style "container weight" subtraction
+- [ ] Optional Bluetooth LE kitchen scale integration (investigate supported devices)
+
+### Milestone 6: Weight tracking
+- [ ] Log weight entries, trend line, moving average
+- [ ] Progress screen charts (weight, calories, macros over time)
+
+## Smart input (optional; core stays offline)
+
+### Milestone 7: Barcode scanning
+- [ ] CameraX and on-device ML Kit barcode scanning
+- [ ] Look up the product in a local cache first, then optionally in Open Food Facts
+- [ ] Save scanned products into the local food database
+
+### Milestone 8: Nutrition label scanning
+- [ ] On-device OCR of nutrition facts tables (ML Kit Text Recognition)
+- [ ] Parsing per 100 g / per serving, with a review-and-correct screen
+
+### Milestone 9: AI meal recognition from photos
+- [ ] Photograph a meal and get suggested foods and portion estimates
+- [ ] User-supplied API key or on-device model; explicit opt-in, never required
+- [ ] Always reviewed by the user before logging
+
+## Reports and data ownership
+
+### Milestone 10: Reports for a nutritionist
+- [ ] PDF report: period summary, daily tables, macro charts, weight trend
+- [ ] Excel (.xlsx) export with raw daily and per-entry data
+- [ ] Share through the Android share sheet
+
+### Milestone 11: Backup and restore
+- [ ] Manual export and import of a full local backup file
+- [ ] Optional backup through the Storage Access Framework (user-chosen location)
+
+## Quality, ongoing
+- [ ] Compose UI tests for each feature
+- [ ] Accessibility pass (TalkBack, font scaling, contrast)
+- [ ] Baseline profiles for startup performance
+- [ ] Localisation
