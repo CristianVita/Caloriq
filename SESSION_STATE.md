@@ -7,8 +7,8 @@ _Last updated: 2026-12-11_
 - Next feature has **not** been started; the user decides what comes next.
 
 ## Git
-- Branch `main`, no remote. Last commit: `ce03cd1 Add Room database and manual food logging`.
-- **Uncommitted changes**: all of Milestone 2a (awaiting user approval to commit).
+- Branch `main`, no remote. Last commit: `15ae89a Add dynamic meals and snacks (Room schema v2)` (Milestone 2a).
+- No uncommitted changes after the commit that includes this file; commit only with user approval.
 
 ## Latest changes (Milestone 2a)
 - Room DB v2. `meals` is now a *logged meal*: `category` (BREAKFAST/LUNCH/DINNER/SNACK/OTHER), optional custom `name`, `date`, `time`. No seeded rows any more.
@@ -33,9 +33,9 @@ _Last updated: 2026-12-11_
 - Run instrumented tests with `ANDROID_SERIAL=emulator-5554` (AVD `Medium_Phone_API_37.0`); never install on the physical phone connected over wireless ADB.
 
 ## Open issues / limitations
-- A food cannot be moved to another meal (delete and re-add).
+- A food cannot be moved to another meal (planned, see ROADMAP 2b).
 - No food library screen; only grams; Today summary card is a placeholder (needs goals, Milestone 3).
 - No copy of meals/days, recents or favourites yet (Milestone 2b).
 
 ## Next step
-- Commit Milestone 2a after user approval, then wait for the user to choose the next feature (`ROADMAP.md`). Context reset recommended.
+- Wait for the user to choose the next feature (`ROADMAP.md`). Context reset recommended.
