@@ -21,9 +21,17 @@ data object SettingsRoute : NavKey
 
 /**
  * Add a food to meal [mealId] ([entryId] null) or edit an existing entry.
+ * A new entry starts from a saved food ([foodId]), an online product that is
+ * not saved yet ([barcode]), or from nothing (manual food).
  */
 @Serializable
 data class FoodEntryRoute(
     val entryId: Long? = null,
     val mealId: Long? = null,
+    val foodId: Long? = null,
+    val barcode: String? = null,
 ) : NavKey
+
+/** Find a food (saved or online) to add to meal [mealId]. */
+@Serializable
+data class FoodSearchRoute(val mealId: Long) : NavKey

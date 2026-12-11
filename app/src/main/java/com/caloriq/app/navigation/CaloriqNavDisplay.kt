@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.caloriq.app.feature.diary.DiaryScreen
 import com.caloriq.app.feature.foodentry.FoodEntryScreen
+import com.caloriq.app.feature.foodsearch.FoodSearchScreen
 import com.caloriq.app.feature.progress.ProgressScreen
 import com.caloriq.app.feature.settings.SettingsScreen
 import com.caloriq.app.feature.today.TodayScreen
@@ -30,13 +31,30 @@ fun CaloriqNavDisplay(
             entry<TodayRoute> { TodayScreen() }
             entry<DiaryRoute> {
                 DiaryScreen(
-                    onAddFood = { mealId -> navigator.navigate(FoodEntryRoute(mealId = mealId)) },
+                    onAddFood = { mealId -> navigator.navigate(FoodSearchRoute(mealId)) },
                     onEditEntry = { id -> navigator.navigate(FoodEntryRoute(entryId = id)) },
                 )
             }
+            entry<FoodSearchRoute> { route ->
+                FoodSearchScreen(
+                    onBack = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() },
+                    onOpenFood = { foodId -> navigator.navigate(FoodEntryRoute(mealId = route.mealId, foodId = foodId)) },
+                    onOpenProduct = { barcode -> navigator.navigate(FoodEntryRoute(mealId = route.mealId, barcode = barcode)) },
+                    onCreateManual = { navigator.navigate(FoodEntryRoute(mealId = route.mealId)) },
+                )
+            }
             entry<FoodEntryRoute> { route ->
-                // Pop only if this screen is still on top (guards against a double close).
-                FoodEntryScreen(route = route, onDone = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() })
+                // Act only if this screen is still on top (guards against a double close).
+                FoodEntryScreen(
+                    route = route,
+                    onBack = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() },
+                    // After saving or deleting, return to the diary instead of the search screen.
+                    onFinished = {
+                        if (navigator.backStack.lastOrNull() == route) {
+                            navigator.navigateToTopLevel(navigator.currentTopLevelDestination)
+                        }
+                    },
+                )
             }
             entry<ProgressRoute> { ProgressScreen() }
             entry<SettingsRoute> { SettingsScreen() }

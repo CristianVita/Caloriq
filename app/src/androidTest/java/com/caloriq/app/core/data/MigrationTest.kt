@@ -10,11 +10,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.database.CaloriqDatabase
 import com.caloriq.app.core.database.MIGRATION_1_2
+import com.caloriq.app.core.database.MIGRATION_2_3
 import com.caloriq.app.core.model.MealCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -33,7 +35,7 @@ class MigrationTest {
         createV1Database()
 
         val db = Room.databaseBuilder(context, CaloriqDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
         try {
             val repository = FoodLogRepository(db)
@@ -61,6 +63,39 @@ class MigrationTest {
             assertNull(eggs.per100g.fiber)
             // Foods table untouched and still linked.
             assertEquals(1L, entries.first { it.foodName == "Oats" }.foodId)
+        } finally {
+            db.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    @Test
+    fun migrationTo3KeepsFoodsAndEntriesAndEnforcesUniqueBarcodes() = runTest {
+        context.deleteDatabase(dbName)
+        createV1Database()
+
+        val db = Room.databaseBuilder(context, CaloriqDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .build()
+        try {
+            val oats = db.foodDao().getById(1)!!
+            assertEquals("Oats", oats.name)
+            assertEquals(389.0, oats.energyKcalPer100g!!, 0.0)
+            assertNull(oats.saltPer100g)
+            assertNull(oats.imageUrl)
+            assertEquals(false, oats.isCorrected)
+            assertEquals(5, FoodLogRepository(db).observeEntries(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 11)).first().size)
+
+            val food = oats.copy(id = 0, name = "Milk", barcode = "5941355000688")
+            db.foodDao().insert(food)
+            try {
+                db.foodDao().insert(food.copy(name = "Milk again"))
+                fail("a barcode must be unique")
+            } catch (_: android.database.sqlite.SQLiteConstraintException) {
+                // expected
+            }
+            // Foods without a barcode are not affected by the unique index.
+            db.foodDao().insert(oats.copy(id = 0, name = "Another manual food"))
         } finally {
             db.close()
             context.deleteDatabase(dbName)

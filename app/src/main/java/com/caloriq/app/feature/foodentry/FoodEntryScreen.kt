@@ -38,28 +38,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.caloriq.app.R
+import com.caloriq.app.core.designsystem.component.RemoteImage
 import com.caloriq.app.core.designsystem.component.SectionHeader
 import com.caloriq.app.core.designsystem.theme.CaloriqTheme
 import com.caloriq.app.core.designsystem.theme.Spacing
 import com.caloriq.app.core.ui.NutritionFormat
 import com.caloriq.app.core.ui.formatGrams
 import com.caloriq.app.core.ui.formatKcal
+import com.caloriq.app.core.ui.message
+import com.caloriq.app.core.model.FoodSource
 import com.caloriq.app.navigation.FoodEntryRoute
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodEntryScreen(
     route: FoodEntryRoute,
-    onDone: () -> Unit,
+    onBack: () -> Unit,
+    onFinished: () -> Unit,
     viewModel: FoodEntryViewModel = viewModel(factory = FoodEntryViewModel.factory(route)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(state.isFinished) { if (state.isFinished) onDone() }
+    LaunchedEffect(state.isFinished) { if (state.isFinished) onFinished() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -70,7 +75,7 @@ fun FoodEntryScreen(
                     Text(stringResource(if (state.isEditing) R.string.entry_title_edit else R.string.entry_title_new))
                 },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.entry_back))
                     }
                 },
@@ -86,6 +91,16 @@ fun FoodEntryScreen(
         },
     ) { innerPadding ->
         if (state.isLoading) return@Scaffold
+        state.loadFailure?.let { failure ->
+            Text(
+                failure.message(),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .padding(Spacing.screenHorizontal),
+            )
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -95,6 +110,7 @@ fun FoodEntryScreen(
                 .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            state.product?.let { ProductHeader(it, state.form.name) }
             FoodEntryFields(state, viewModel)
             CalculatedCard(state.form)
             Button(
@@ -159,6 +175,17 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
             viewModel.updateForm(FormField.FIBER) { it.copy(fiber = v) }
         }
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        NumberField(stringResource(R.string.entry_saturated_fat), form.saturatedFat, stringResource(R.string.unit_g), errors[FormField.SATURATED_FAT], Modifier.weight(1f)) { v ->
+            viewModel.updateForm(FormField.SATURATED_FAT) { it.copy(saturatedFat = v) }
+        }
+        NumberField(stringResource(R.string.entry_sugars), form.sugars, stringResource(R.string.unit_g), errors[FormField.SUGARS], Modifier.weight(1f)) { v ->
+            viewModel.updateForm(FormField.SUGARS) { it.copy(sugars = v) }
+        }
+    }
+    NumberField(stringResource(R.string.entry_salt), form.salt, stringResource(R.string.unit_g), errors[FormField.SALT]) { v ->
+        viewModel.updateForm(FormField.SALT) { it.copy(salt = v) }
+    }
     errors[FormField.MACROS]?.let {
         Text(errorText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
@@ -166,6 +193,29 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
     SectionHeader(stringResource(R.string.entry_section_portion))
     NumberField(stringResource(R.string.entry_quantity), form.grams, stringResource(R.string.unit_g), errors[FormField.GRAMS]) { v ->
         viewModel.updateForm(FormField.GRAMS) { it.copy(grams = v) }
+    }
+}
+
+/** Photo, brand and data source of an imported food, with the required attribution. */
+@Composable
+private fun ProductHeader(product: ProductInfo, name: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        if (product.source == FoodSource.OPEN_FOOD_FACTS) RemoteImage(product.imageUrl, size = 72.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            product.brand?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            if (product.source == FoodSource.OPEN_FOOD_FACTS) {
+                Text(
+                    stringResource(
+                        if (product.isCorrected) R.string.entry_source_off_corrected else R.string.entry_source_off,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

@@ -3,12 +3,26 @@ package com.caloriq.app.core.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.caloriq.app.core.database.entity.FoodEntity
 
 @Dao
 interface FoodDao {
     @Insert
     suspend fun insert(food: FoodEntity): Long
+
+    @Update
+    suspend fun update(food: FoodEntity)
+
+    @Query("SELECT * FROM foods WHERE id = :id")
+    suspend fun getById(id: Long): FoodEntity?
+
+    @Query("SELECT * FROM foods WHERE barcode = :barcode")
+    suspend fun getByBarcode(barcode: String): FoodEntity?
+
+    /** All saved foods, most recently used first. The set is small, so it is filtered in memory (diacritics-insensitive). */
+    @Query("SELECT * FROM foods ORDER BY COALESCE(last_used_at, updated_at) DESC")
+    suspend fun getAll(): List<FoodEntity>
 
     /** A manually created food with exactly these values (`IS` also matches nulls). */
     @Query(

@@ -14,7 +14,7 @@ import com.caloriq.app.core.database.entity.MealEntity
 
 @Database(
     entities = [FoodEntity::class, MealEntity::class, FoodEntryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -28,7 +28,7 @@ abstract class CaloriqDatabase : RoomDatabase() {
 
         fun create(context: Context): CaloriqDatabase =
             Room.databaseBuilder(context, CaloriqDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

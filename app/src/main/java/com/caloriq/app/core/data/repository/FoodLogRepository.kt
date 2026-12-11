@@ -63,7 +63,14 @@ class FoodLogRepository(
 
     suspend fun deleteEntry(id: Long) = entryDao.deleteById(id)
 
-    private suspend fun findOrCreateFood(draft: FoodEntryDraft, now: Instant): Long {
+    /**
+     * The saved food for a draft: the given [FoodEntryDraft.foodId] (saved
+     * beforehand by [FoodCatalogRepository.saveFood]), otherwise an identical
+     * manual food or a new one. Imported foods are never recreated as manual.
+     */
+    private suspend fun findOrCreateFood(draft: FoodEntryDraft, now: Instant): Long? {
+        if (draft.foodId != null) return draft.foodId
+        if (draft.source != FoodSource.MANUAL) return null
         val facts = draft.per100g
         val name = draft.foodName.trim()
         return foodDao.findManualFood(name, facts.energyKcal, facts.protein, facts.carbs, facts.fat, facts.fiber)?.id
@@ -75,7 +82,11 @@ class FoodLogRepository(
                     carbsPer100g = facts.carbs,
                     fatPer100g = facts.fat,
                     fiberPer100g = facts.fiber,
+                    saturatedFatPer100g = facts.saturatedFat,
+                    sugarsPer100g = facts.sugars,
+                    saltPer100g = facts.salt,
                     source = FoodSource.MANUAL,
+                    lastUsedAt = now,
                     createdAt = now,
                     updatedAt = now,
                 ),
@@ -104,8 +115,12 @@ private fun FoodEntryEntity.toModel() = FoodEntry(
         carbs = carbsPer100g,
         fat = fatPer100g,
         fiber = fiberPer100g,
+        saturatedFat = saturatedFatPer100g,
+        sugars = sugarsPer100g,
+        salt = saltPer100g,
     ),
     source = source,
+    foodBrand = foodBrand,
 )
 
 private fun FoodEntryDraft.toEntity(foodId: Long?, createdAt: Instant, updatedAt: Instant) = FoodEntryEntity(
@@ -113,12 +128,16 @@ private fun FoodEntryDraft.toEntity(foodId: Long?, createdAt: Instant, updatedAt
     mealId = mealId,
     quantityGrams = quantityGrams,
     foodName = foodName.trim(),
+    foodBrand = brand,
     energyKcalPer100g = per100g.energyKcal,
     proteinPer100g = per100g.protein,
     carbsPer100g = per100g.carbs,
     fatPer100g = per100g.fat,
     fiberPer100g = per100g.fiber,
-    source = FoodSource.MANUAL,
+    saturatedFatPer100g = per100g.saturatedFat,
+    sugarsPer100g = per100g.sugars,
+    saltPer100g = per100g.salt,
+    source = source,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )

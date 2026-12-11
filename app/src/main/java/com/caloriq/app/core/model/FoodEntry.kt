@@ -13,6 +13,7 @@ data class FoodEntry(
     val quantityGrams: Double,
     val per100g: NutritionFacts,
     val source: FoodSource,
+    val foodBrand: String? = null,
 ) {
     /** Nutrition for the logged quantity. */
     val nutrition: NutritionFacts
@@ -25,4 +26,20 @@ data class FoodEntryDraft(
     val per100g: NutritionFacts,
     val quantityGrams: Double,
     val mealId: Long,
+    /** Saved food this portion comes from; null creates or reuses a manual food. */
+    val foodId: Long? = null,
+    val brand: String? = null,
+    val source: FoodSource = FoodSource.MANUAL,
+)
+
+/** A saved food as shown in search results and on the entry screen. */
+data class Food(
+    val id: Long,
+    val name: String,
+    val brand: String?,
+    val per100g: NutritionFacts,
+    val source: FoodSource,
+    val barcode: String?,
+    val imageUrl: String?,
+    val isCorrected: Boolean,
 )

@@ -10,6 +10,9 @@ data class NutritionFacts(
     val carbs: Double?,
     val fat: Double?,
     val fiber: Double?,
+    val saturatedFat: Double? = null,
+    val sugars: Double? = null,
+    val salt: Double? = null,
 ) {
     /** Values for [grams] of a food whose facts are given per 100 g. */
     fun scaledTo(grams: Double): NutritionFacts {
@@ -20,6 +23,9 @@ data class NutritionFacts(
             carbs = carbs?.times(factor),
             fat = fat?.times(factor),
             fiber = fiber?.times(factor),
+            saturatedFat = saturatedFat?.times(factor),
+            sugars = sugars?.times(factor),
+            salt = salt?.times(factor),
         )
     }
 }

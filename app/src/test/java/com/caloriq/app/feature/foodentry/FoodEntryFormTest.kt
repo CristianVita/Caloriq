@@ -66,6 +66,23 @@ class FoodEntryFormTest {
     }
 
     @Test
+    fun importedProductMayLeaveCoreValuesUnknown() {
+        val form = FoodEntryForm(name = "Product", grams = "50", salt = "0,8")
+        assertTrue(form.validate() is FormValidation.Invalid) // a manual food needs all values
+        val entry = (form.validate(requireCore = false) as FormValidation.Valid).entry
+        assertNull(entry.per100g.energyKcal)
+        assertNull(entry.per100g.protein)
+        assertEquals(0.8, entry.per100g.salt!!, 0.0)
+        assertNull(entry.per100g.sugars)
+    }
+
+    @Test
+    fun optionalNutrientsAreRangeChecked() {
+        val errors = (valid.copy(sugars = "120").validate() as FormValidation.Invalid).errors
+        assertEquals(FieldError.OUT_OF_RANGE, errors[FormField.SUGARS])
+    }
+
+    @Test
     fun inputTextDropsTrailingZero() {
         assertEquals("150", 150.0.toInputText())
         assertEquals("16.9", 16.9.toInputText())

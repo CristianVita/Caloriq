@@ -10,10 +10,13 @@ data class FoodEntryForm(
     val carbs: String = "",
     val fat: String = "",
     val fiber: String = "",
+    val saturatedFat: String = "",
+    val sugars: String = "",
+    val salt: String = "",
     val grams: String = "",
 )
 
-enum class FormField { NAME, ENERGY, PROTEIN, CARBS, FAT, FIBER, GRAMS, MACROS }
+enum class FormField { NAME, ENERGY, PROTEIN, CARBS, FAT, FIBER, SATURATED_FAT, SUGARS, SALT, GRAMS, MACROS }
 
 enum class FieldError { REQUIRED, INVALID_NUMBER, OUT_OF_RANGE, MACROS_EXCEED_100 }
 
@@ -32,7 +35,12 @@ internal const val MAX_PORTION_GRAMS = 10_000.0
 fun parseDecimal(text: String): Double? =
     text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
-fun FoodEntryForm.validate(): FormValidation {
+/**
+ * @param requireCore calories, protein, carbs and fat must be filled. True for
+ * foods typed by hand; false for imported products, whose missing values stay
+ * unknown (`null`) until the user corrects them.
+ */
+fun FoodEntryForm.validate(requireCore: Boolean = true): FormValidation {
     val errors = mutableMapOf<FormField, FieldError>()
 
     fun number(field: FormField, text: String, max: Double, required: Boolean, allowZero: Boolean = true): Double? {
@@ -49,11 +57,14 @@ fun FoodEntryForm.validate(): FormValidation {
     }
 
     if (name.isBlank()) errors[FormField.NAME] = FieldError.REQUIRED
-    val energy = number(FormField.ENERGY, energyKcal, MAX_KCAL_PER_100G, required = true)
-    val proteinValue = number(FormField.PROTEIN, protein, MAX_GRAMS_PER_100G, required = true)
-    val carbsValue = number(FormField.CARBS, carbs, MAX_GRAMS_PER_100G, required = true)
-    val fatValue = number(FormField.FAT, fat, MAX_GRAMS_PER_100G, required = true)
+    val energy = number(FormField.ENERGY, energyKcal, MAX_KCAL_PER_100G, required = requireCore)
+    val proteinValue = number(FormField.PROTEIN, protein, MAX_GRAMS_PER_100G, required = requireCore)
+    val carbsValue = number(FormField.CARBS, carbs, MAX_GRAMS_PER_100G, required = requireCore)
+    val fatValue = number(FormField.FAT, fat, MAX_GRAMS_PER_100G, required = requireCore)
     val fiberValue = number(FormField.FIBER, fiber, MAX_GRAMS_PER_100G, required = false)
+    val saturatedValue = number(FormField.SATURATED_FAT, saturatedFat, MAX_GRAMS_PER_100G, required = false)
+    val sugarsValue = number(FormField.SUGARS, sugars, MAX_GRAMS_PER_100G, required = false)
+    val saltValue = number(FormField.SALT, salt, MAX_GRAMS_PER_100G, required = false)
     val gramsValue = number(FormField.GRAMS, grams, MAX_PORTION_GRAMS, required = true, allowZero = false)
 
     if (proteinValue != null && carbsValue != null && fatValue != null &&
@@ -66,7 +77,10 @@ fun FoodEntryForm.validate(): FormValidation {
     return FormValidation.Valid(
         ValidFoodEntry(
             name = name.trim(),
-            per100g = NutritionFacts(energy, proteinValue, carbsValue, fatValue, fiberValue),
+            per100g = NutritionFacts(
+                energy, proteinValue, carbsValue, fatValue, fiberValue,
+                saturatedFat = saturatedValue, sugars = sugarsValue, salt = saltValue,
+            ),
             grams = gramsValue!!,
         ),
     )
@@ -81,6 +95,9 @@ fun FoodEntryForm.preview(): NutritionFacts? {
         carbs = parseDecimal(carbs),
         fat = parseDecimal(fat),
         fiber = parseDecimal(fiber),
+        saturatedFat = parseDecimal(saturatedFat),
+        sugars = parseDecimal(sugars),
+        salt = parseDecimal(salt),
     ).scaledTo(portion)
 }
 

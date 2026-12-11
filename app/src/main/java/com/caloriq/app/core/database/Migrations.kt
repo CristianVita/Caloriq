@@ -56,3 +56,24 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("DROP TABLE meal_groups")
     }
 }
+
+/**
+ * v2 -> v3: Open Food Facts support. Foods and entries gain saturated fat,
+ * sugars and salt; foods gain a photo URL, a "corrected" flag and a last-used
+ * time. The barcode index becomes unique (no barcodes exist before v3).
+ * Existing rows are untouched; new columns start as NULL / 0.
+ */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (table in listOf("foods", "food_entries")) {
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `saturated_fat_g_100g` REAL")
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `sugars_g_100g` REAL")
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `salt_g_100g` REAL")
+        }
+        db.execSQL("ALTER TABLE `foods` ADD COLUMN `image_url` TEXT")
+        db.execSQL("ALTER TABLE `foods` ADD COLUMN `is_corrected` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `foods` ADD COLUMN `last_used_at` INTEGER")
+        db.execSQL("DROP INDEX IF EXISTS `index_foods_barcode`")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_foods_barcode` ON `foods` (`barcode`)")
+    }
+}

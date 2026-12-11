@@ -97,4 +97,29 @@
     <string name="settings_version">Version %1$s</string>
 
     <string name="coming_soon">Coming soon</string>
+
+    <!-- Food search (Open Food Facts) -->
+    <string name="search_title">Add food</string>
+    <string name="search_hint">Name, brand or barcode</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_create_manual">Create food manually</string>
+    <string name="search_recent">Recent foods</string>
+    <string name="search_saved">Saved foods</string>
+    <string name="search_online">Open Food Facts</string>
+    <string name="search_loading">Searching online…</string>
+    <string name="search_retry">Try again</string>
+    <string name="search_idle">Type at least 3 characters or a barcode to search online. Saved foods work offline.</string>
+    <string name="search_too_short">Type at least 3 characters to search online.</string>
+    <string name="search_no_online_results">No online results. You can create the food manually.</string>
+    <string name="search_kcal_per_100g">%1$s per 100 g</string>
+    <string name="search_attribution">Product data and photos from Open Food Facts (openfoodfacts.org), available under the ODbL licence; photos under CC BY-SA. Data may be incomplete or wrong, so check it against the package.</string>
+    <string name="lookup_offline">No internet connection. Saved foods are still available.</string>
+    <string name="lookup_rate_limited">Too many searches. Wait a minute and try again.</string>
+    <string name="lookup_service_error">Open Food Facts is not responding right now. Try again later.</string>
+    <string name="lookup_not_found">Product not found.</string>
+    <string name="entry_saturated_fat">Saturated fat</string>
+    <string name="entry_sugars">Sugars</string>
+    <string name="entry_salt">Salt</string>
+    <string name="entry_source_off">Source: Open Food Facts, per 100 g or 100 ml. Missing values can be filled in.</string>
+    <string name="entry_source_off_corrected">Source: Open Food Facts, corrected by you.</string>
 </resources>
