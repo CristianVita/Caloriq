@@ -7,7 +7,7 @@ _Last updated: 2026-12-11_
 - Next feature has **not** been started; the user decides what comes next.
 
 ## Git
-- Branch `main`, no remote. Last commit: `f1a18c9 Update session state after Milestone 2a commit`.
+- Branch `main`, no remote. Last commit: `4f830f5 Add Open Food Facts food database (Room schema v3)` (Milestone 2c).
 - Milestone 2c committed (see latest commit); no uncommitted changes after the commit that includes this file.
 
 ## Latest changes (Milestone 2c)
