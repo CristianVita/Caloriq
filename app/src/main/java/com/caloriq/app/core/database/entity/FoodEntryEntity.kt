@@ -7,14 +7,12 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.caloriq.app.core.model.FoodSource
 import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
 
 /**
  * A logged portion. Name and per-100 g nutrients are copied from the food at
  * save time (snapshot), so editing or deleting the food never rewrites history.
  * [foodId] becomes null if the food is deleted; entries without a food (e.g.
- * future AI estimates) are allowed.
+ * future AI estimates) are allowed. Deleting the meal deletes its entries.
  */
 @Entity(
     tableName = "food_entries",
@@ -29,11 +27,10 @@ import java.time.LocalTime
             entity = MealEntity::class,
             parentColumns = ["id"],
             childColumns = ["meal_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.CASCADE,
         ),
     ],
     indices = [
-        Index(value = ["date", "time"]),
         Index("food_id"),
         Index("meal_id"),
     ],
@@ -42,8 +39,6 @@ data class FoodEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "food_id") val foodId: Long?,
     @ColumnInfo(name = "meal_id") val mealId: Long,
-    val date: LocalDate,
-    val time: LocalTime,
     @ColumnInfo(name = "quantity_g") val quantityGrams: Double,
     @ColumnInfo(name = "food_name") val foodName: String,
     @ColumnInfo(name = "food_brand") val foodBrand: String? = null,

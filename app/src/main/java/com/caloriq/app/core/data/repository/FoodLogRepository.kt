@@ -9,6 +9,7 @@ import com.caloriq.app.core.model.FoodEntry
 import com.caloriq.app.core.model.FoodEntryDraft
 import com.caloriq.app.core.model.FoodSource
 import com.caloriq.app.core.model.Meal
+import com.caloriq.app.core.model.MealDraft
 import com.caloriq.app.core.model.NutritionFacts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,8 +26,19 @@ class FoodLogRepository(
     private val mealDao = database.mealDao()
     private val entryDao = database.foodEntryDao()
 
-    fun observeMeals(): Flow<List<Meal>> =
-        mealDao.observeAll().map { meals -> meals.map { it.toModel() } }
+    /** Meals between [from] and [to], both inclusive, in chronological order. */
+    fun observeMeals(from: LocalDate, to: LocalDate): Flow<List<Meal>> =
+        mealDao.observeBetween(from, to).map { meals -> meals.map { it.toModel() } }
+
+    suspend fun getMeal(id: Long): Meal? = mealDao.getById(id)?.toModel()
+
+    suspend fun createMeal(draft: MealDraft): Long = mealDao.insert(draft.toEntity())
+
+    /** Renames, recategorises or reschedules a meal; its foods are kept. */
+    suspend fun updateMeal(id: Long, draft: MealDraft) = mealDao.update(draft.toEntity().copy(id = id))
+
+    /** Deletes the meal together with all its foods. */
+    suspend fun deleteMeal(id: Long) = mealDao.deleteById(id)
 
     /** Entries between [from] and [to], both inclusive. */
     fun observeEntries(from: LocalDate, to: LocalDate): Flow<List<FoodEntry>> =
@@ -71,14 +83,19 @@ class FoodLogRepository(
     }
 }
 
-private fun MealEntity.toModel() = Meal(id = id, name = name, sortOrder = sortOrder)
+private fun MealEntity.toModel() = Meal(id = id, category = category, customName = name, date = date, time = time)
+
+private fun MealDraft.toEntity() = MealEntity(
+    category = category,
+    name = customName?.trim()?.takeIf { it.isNotEmpty() },
+    date = date,
+    time = time,
+)
 
 private fun FoodEntryEntity.toModel() = FoodEntry(
     id = id,
     foodId = foodId,
     mealId = mealId,
-    date = date,
-    time = time,
     foodName = foodName,
     quantityGrams = quantityGrams,
     per100g = NutritionFacts(
@@ -94,8 +111,6 @@ private fun FoodEntryEntity.toModel() = FoodEntry(
 private fun FoodEntryDraft.toEntity(foodId: Long?, createdAt: Instant, updatedAt: Instant) = FoodEntryEntity(
     foodId = foodId,
     mealId = mealId,
-    date = date,
-    time = time,
     quantityGrams = quantityGrams,
     foodName = foodName.trim(),
     energyKcalPer100g = per100g.energyKcal,

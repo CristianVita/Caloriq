@@ -7,7 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.model.FoodEntryDraft
-import com.caloriq.app.core.model.Meal
 import com.caloriq.app.di.caloriqApplication
 import com.caloriq.app.navigation.FoodEntryRoute
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,21 +14,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 
 data class FoodEntryUiState(
     val isEditing: Boolean,
     val isLoading: Boolean,
     val form: FoodEntryForm = FoodEntryForm(),
     val errors: Map<FormField, FieldError> = emptyMap(),
-    val meals: List<Meal> = emptyList(),
-    val selectedMealId: Long? = null,
-    val mealMissing: Boolean = false,
-    val date: LocalDate,
-    val time: LocalTime,
     val isSaving: Boolean = false,
     /** Saved or deleted: the screen should close. */
     val isFinished: Boolean = false,
@@ -38,25 +28,16 @@ data class FoodEntryUiState(
 class FoodEntryViewModel(
     private val route: FoodEntryRoute,
     private val repository: FoodLogRepository,
-    clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
+    private var mealId: Long? = route.mealId
+
     private val _uiState = MutableStateFlow(
-        FoodEntryUiState(
-            isEditing = route.entryId != null,
-            isLoading = route.entryId != null,
-            date = route.epochDay?.let(LocalDate::ofEpochDay) ?: LocalDate.now(clock),
-            time = LocalTime.now(clock).truncatedTo(ChronoUnit.MINUTES),
-        ),
+        FoodEntryUiState(isEditing = route.entryId != null, isLoading = route.entryId != null),
     )
     val uiState: StateFlow<FoodEntryUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            repository.observeMeals().collect { meals ->
-                _uiState.update { it.copy(meals = meals, selectedMealId = it.selectedMealId ?: meals.firstOrNull()?.id) }
-            }
-        }
         route.entryId?.let { id ->
             viewModelScope.launch {
                 val entry = repository.getEntry(id)
@@ -64,6 +45,7 @@ class FoodEntryViewModel(
                     _uiState.update { it.copy(isLoading = false, isFinished = true) }
                     return@launch
                 }
+                mealId = entry.mealId
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -76,9 +58,6 @@ class FoodEntryViewModel(
                             fiber = entry.per100g.fiber.toInputText(),
                             grams = entry.quantityGrams.toInputText(),
                         ),
-                        selectedMealId = entry.mealId,
-                        date = entry.date,
-                        time = entry.time,
                     )
                 }
             }
@@ -93,24 +72,13 @@ class FoodEntryViewModel(
         }
     }
 
-    fun selectMeal(id: Long) = _uiState.update { it.copy(selectedMealId = id, mealMissing = false) }
-
-    fun selectDate(date: LocalDate) = _uiState.update { it.copy(date = date) }
-
-    fun selectTime(time: LocalTime) = _uiState.update { it.copy(time = time) }
-
     fun save() {
         val state = _uiState.value
-        if (state.isSaving || state.isLoading) return
+        val mealId = mealId
+        if (state.isSaving || state.isLoading || mealId == null) return
         val validation = state.form.validate()
-        val mealId = state.selectedMealId
-        if (validation is FormValidation.Invalid || mealId == null) {
-            _uiState.update {
-                it.copy(
-                    errors = (validation as? FormValidation.Invalid)?.errors.orEmpty(),
-                    mealMissing = mealId == null,
-                )
-            }
+        if (validation is FormValidation.Invalid) {
+            _uiState.update { it.copy(errors = validation.errors) }
             return
         }
         val entry = (validation as FormValidation.Valid).entry
@@ -119,8 +87,6 @@ class FoodEntryViewModel(
             per100g = entry.per100g,
             quantityGrams = entry.grams,
             mealId = mealId,
-            date = state.date,
-            time = state.time,
         )
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {

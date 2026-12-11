@@ -20,11 +20,10 @@ data object ProgressRoute : NavKey
 data object SettingsRoute : NavKey
 
 /**
- * Add a new entry ([entryId] null, optionally on [epochDay]) or edit an
- * existing one.
+ * Add a food to meal [mealId] ([entryId] null) or edit an existing entry.
  */
 @Serializable
 data class FoodEntryRoute(
     val entryId: Long? = null,
-    val epochDay: Long? = null,
+    val mealId: Long? = null,
 ) : NavKey

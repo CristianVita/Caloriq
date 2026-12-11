@@ -22,7 +22,10 @@ interface FoodEntryDao {
     @Query("SELECT * FROM food_entries WHERE id = :id")
     suspend fun getById(id: Long): FoodEntryEntity?
 
-    /** Entries in an inclusive date range, chronological. Used for a day and for exports. */
-    @Query("SELECT * FROM food_entries WHERE date BETWEEN :from AND :to ORDER BY date, time, id")
+    /** Entries of meals in an inclusive date range, chronological. Used for a day and for exports. */
+    @Query(
+        "SELECT e.* FROM food_entries e JOIN meals m ON m.id = e.meal_id " +
+            "WHERE m.date BETWEEN :from AND :to ORDER BY m.date, m.time, m.id, e.id",
+    )
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<FoodEntryEntity>>
 }

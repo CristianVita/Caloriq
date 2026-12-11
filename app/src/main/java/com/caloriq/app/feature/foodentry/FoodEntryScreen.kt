@@ -1,10 +1,7 @@
 package com.caloriq.app.feature.foodentry
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,53 +13,41 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.caloriq.app.R
-import com.caloriq.app.core.designsystem.component.CaloriqDatePickerDialog
 import com.caloriq.app.core.designsystem.component.SectionHeader
 import com.caloriq.app.core.designsystem.theme.CaloriqTheme
 import com.caloriq.app.core.designsystem.theme.Spacing
 import com.caloriq.app.core.ui.NutritionFormat
-import com.caloriq.app.core.ui.formatDate
 import com.caloriq.app.core.ui.formatGrams
 import com.caloriq.app.core.ui.formatKcal
 import com.caloriq.app.navigation.FoodEntryRoute
-import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,8 +58,6 @@ fun FoodEntryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
-    var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.isFinished) { if (state.isFinished) onDone() }
 
@@ -114,12 +97,6 @@ fun FoodEntryScreen(
         ) {
             FoodEntryFields(state, viewModel)
             CalculatedCard(state.form)
-            MealDateTimeFields(
-                state = state,
-                onSelectMeal = viewModel::selectMeal,
-                onPickDate = { showDatePicker = true },
-                onPickTime = { showTimePicker = true },
-            )
             Button(
                 onClick = viewModel::save,
                 enabled = !state.isSaving,
@@ -143,20 +120,6 @@ fun FoodEntryScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.entry_cancel)) }
             },
-        )
-    }
-    if (showDatePicker) {
-        CaloriqDatePickerDialog(
-            initialDate = state.date,
-            onDateSelected = viewModel::selectDate,
-            onDismiss = { showDatePicker = false },
-        )
-    }
-    if (showTimePicker) {
-        TimePickerDialog(
-            initialTime = state.time,
-            onTimeSelected = viewModel::selectTime,
-            onDismiss = { showTimePicker = false },
         )
     }
 }
@@ -273,68 +236,6 @@ private fun MacroValue(label: String, value: String, color: androidx.compose.ui.
         Text(label, style = MaterialTheme.typography.labelSmall, color = color)
         Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MealDateTimeFields(
-    state: FoodEntryUiState,
-    onSelectMeal: (Long) -> Unit,
-    onPickDate: () -> Unit,
-    onPickTime: () -> Unit,
-) {
-    SectionHeader(stringResource(R.string.entry_meal))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        state.meals.forEach { meal ->
-            FilterChip(
-                selected = meal.id == state.selectedMealId,
-                onClick = { onSelectMeal(meal.id) },
-                label = { Text(meal.name) },
-            )
-        }
-    }
-    if (state.mealMissing) {
-        Text(
-            stringResource(R.string.error_meal_required),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = onPickDate, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Outlined.CalendarToday, contentDescription = stringResource(R.string.entry_date))
-            Text(formatDate(state.date), modifier = Modifier.padding(start = Spacing.xs))
-        }
-        OutlinedButton(onClick = onPickTime, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Outlined.Schedule, contentDescription = stringResource(R.string.entry_time))
-            Text(NutritionFormat.time(state.time), modifier = Modifier.padding(start = Spacing.xs))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimePickerDialog(
-    initialTime: LocalTime,
-    onTimeSelected: (LocalTime) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val state = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = DateFormat.is24HourFormat(LocalContext.current),
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.entry_time)) },
-        text = { TimeInput(state = state, modifier = Modifier.padding(top = 8.dp)) },
-        confirmButton = {
-            TextButton(onClick = { onTimeSelected(LocalTime.of(state.hour, state.minute)); onDismiss() }) {
-                Text(stringResource(R.string.entry_ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.entry_cancel)) } },
-    )
 }
 
 @Composable

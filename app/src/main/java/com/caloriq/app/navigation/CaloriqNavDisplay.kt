@@ -30,7 +30,7 @@ fun CaloriqNavDisplay(
             entry<TodayRoute> { TodayScreen() }
             entry<DiaryRoute> {
                 DiaryScreen(
-                    onAddEntry = { date -> navigator.navigate(FoodEntryRoute(epochDay = date.toEpochDay())) },
+                    onAddFood = { mealId -> navigator.navigate(FoodEntryRoute(mealId = mealId)) },
                     onEditEntry = { id -> navigator.navigate(FoodEntryRoute(entryId = id)) },
                 )
             }

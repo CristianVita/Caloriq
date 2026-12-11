@@ -15,9 +15,20 @@
     <string name="macro_fat">Fat</string>
 
     <string name="diary_title">Diary</string>
-    <string name="diary_empty_title">Nothing logged on this day</string>
-    <string name="diary_empty_body">Tap Add food to log what you ate, weighed on your kitchen scale.</string>
+    <string name="diary_empty_title">No meals on this day</string>
+    <string name="diary_empty_body">Tap Add meal, then add the foods you ate, weighed on your kitchen scale.</string>
+    <string name="diary_add_meal">Add meal</string>
     <string name="diary_add_food">Add food</string>
+    <string name="diary_meal_empty">No foods yet</string>
+    <string name="diary_meal_menu">Meal options</string>
+    <string name="diary_edit_meal">Edit meal</string>
+    <string name="diary_delete_meal">Delete meal</string>
+    <string name="diary_delete_meal_title">Delete this meal?</string>
+    <string name="diary_delete_meal_body">The meal and all its foods will be deleted. This cannot be undone.</string>
+    <string name="meal_dialog_new">New meal</string>
+    <string name="meal_dialog_edit">Edit meal</string>
+    <string name="meal_dialog_category">Category</string>
+    <string name="meal_dialog_name">Custom name (optional)</string>
     <string name="diary_previous_day">Previous day</string>
     <string name="diary_next_day">Next day</string>
     <string name="diary_day_total">Day total</string>
@@ -29,6 +40,7 @@
     <string name="meal_lunch">Lunch</string>
     <string name="meal_dinner">Dinner</string>
     <string name="meal_snack">Snack</string>
+    <string name="meal_other">Other</string>
 
     <string name="unit_kcal">kcal</string>
     <string name="unit_g">g</string>
@@ -37,7 +49,7 @@
     <string name="value_unknown">—</string>
     <string name="value_at_least">≥ %1$s</string>
     <string name="totals_incomplete">≥ means some foods have unknown values for that nutrient.</string>
-    <string name="entry_subtitle">%1$s g · %2$s</string>
+    <string name="entry_subtitle">%1$s g</string>
     <string name="macro_fiber">Fiber</string>
 
     <string name="entry_title_new">Log food</string>
@@ -58,7 +70,6 @@
     <string name="entry_fiber_optional">Fiber (optional)</string>
     <string name="entry_section_portion">Portion</string>
     <string name="entry_quantity">Weight on scale</string>
-    <string name="entry_meal">Meal</string>
     <string name="entry_date">Date</string>
     <string name="entry_time">Time</string>
     <string name="entry_calculated_for">For %1$s g</string>
@@ -67,7 +78,6 @@
     <string name="error_invalid_number">Enter a valid number</string>
     <string name="error_out_of_range">Value out of range</string>
     <string name="error_macros_exceed">Protein, carbs and fat exceed 100 g per 100 g</string>
-    <string name="error_meal_required">Choose a meal</string>
 
     <string name="progress_title">Progress</string>
     <string name="progress_empty_title">Track your journey</string>

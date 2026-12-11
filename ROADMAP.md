@@ -32,8 +32,17 @@ Deferred to later milestones: food library screen (browse, edit, delete foods),
 millilitres and servings, Today summary card with real totals (needs goals),
 migration tests (first needed with schema v2).
 
-### Milestone 2: Unlimited meals and snacks
-- [ ] User-defined meal slots (breakfast, lunch, snacks… as many as needed, reorderable)
+### ✅ Milestone 2a: Dynamic meals and snacks
+- [x] Any number of meals per day; each has its own date, time and list of foods
+- [x] Default categories: Breakfast, Lunch, Dinner, Snack, Other, plus an optional custom name
+- [x] Create, rename, edit (category, name, date, time) and delete meals (deleting removes its foods, with confirmation)
+- [x] Diary shows meals chronologically, with kcal and macros per meal and daily totals
+- [x] Room schema v2 with migration 1→2 that keeps all existing entries (one meal per old slot and day)
+- [x] Migration test on a real v1 database file; repository and grouping tests
+
+### Milestone 2b: Remaining
+- [ ] Move foods between meals
+- [ ] Reorderable meal templates
 - [ ] Copy a meal or a whole day; recent and favourite foods
 - [ ] Saved recipes and combos built from several foods
 

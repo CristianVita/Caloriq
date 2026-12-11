@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.database.CaloriqDatabase
 import com.caloriq.app.core.model.FoodEntryDraft
+import com.caloriq.app.core.model.MealCategory
+import com.caloriq.app.core.model.MealDraft
 import com.caloriq.app.core.model.NutritionFacts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -29,52 +31,53 @@ class FoodLogRepositoryTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, CaloriqDatabase::class.java)
-            .addCallback(CaloriqDatabase.defaultMealsCallback(context))
-            .build()
+        db = Room.inMemoryDatabaseBuilder(context, CaloriqDatabase::class.java).build()
         repository = FoodLogRepository(db)
     }
 
     @After
     fun tearDown() = db.close()
 
-    private suspend fun firstMealId() = repository.observeMeals().first().first().id
+    private suspend fun meal(
+        category: MealCategory = MealCategory.BREAKFAST,
+        date: LocalDate = day,
+        time: LocalTime = LocalTime.of(8, 30),
+        name: String? = null,
+    ) = repository.createMeal(MealDraft(category, name, date, time))
 
-    private suspend fun draft(name: String = "Oats", grams: Double = 40.0, date: LocalDate = day, fiber: Double? = null) =
+    private fun draft(mealId: Long, name: String = "Oats", grams: Double = 40.0, fiber: Double? = null) =
         FoodEntryDraft(
             foodName = name,
             per100g = NutritionFacts(389.0, 16.9, 66.3, 6.9, fiber),
             quantityGrams = grams,
-            mealId = firstMealId(),
-            date = date,
-            time = LocalTime.of(8, 30),
+            mealId = mealId,
         )
 
     @Test
-    fun seedsDefaultMealsInOrder() = runTest {
-        assertEquals(4, repository.observeMeals().first().size)
+    fun startsWithNoMeals() = runTest {
+        assertEquals(0, repository.observeMeals(day, day).first().size)
     }
 
     @Test
     fun logsEntryAndReadsItBackWithUnknownFiber() = runTest {
-        val id = repository.logFood(draft())
+        val id = repository.logFood(draft(meal()))
         val entry = repository.getEntry(id)!!
         assertEquals("Oats", entry.foodName)
-        assertEquals(LocalTime.of(8, 30), entry.time)
         assertEquals(155.6, entry.nutrition.energyKcal!!, 1e-9)
         assertNull(entry.nutrition.fiber)
     }
 
     @Test
     fun identicalManualFoodIsReused() = runTest {
-        val first = repository.getEntry(repository.logFood(draft()))!!
-        val second = repository.getEntry(repository.logFood(draft(grams = 80.0)))!!
+        val mealId = meal()
+        val first = repository.getEntry(repository.logFood(draft(mealId)))!!
+        val second = repository.getEntry(repository.logFood(draft(mealId, grams = 80.0)))!!
         assertEquals(first.foodId, second.foodId)
     }
 
     @Test
     fun entryKeepsHistoricalValuesWhenFoodChangesOrIsDeleted() = runTest {
-        val id = repository.logFood(draft())
+        val id = repository.logFood(draft(meal()))
         val foodId = repository.getEntry(id)!!.foodId!!
         val sql = db.openHelper.writableDatabase
         sql.execSQL("UPDATE foods SET name = 'Changed', energy_kcal_100g = 1 WHERE id = ?", arrayOf<Any>(foodId))
@@ -89,21 +92,59 @@ class FoodLogRepositoryTest {
 
     @Test
     fun updateAndDeleteEntry() = runTest {
-        val id = repository.logFood(draft())
-        repository.updateEntry(id, draft(grams = 120.0, date = day.minusDays(1)))
-        val updated = repository.getEntry(id)!!
-        assertEquals(120.0, updated.quantityGrams, 0.0)
-        assertEquals(day.minusDays(1), updated.date)
+        val mealId = meal()
+        val id = repository.logFood(draft(mealId))
+        repository.updateEntry(id, draft(mealId, grams = 120.0))
+        assertEquals(120.0, repository.getEntry(id)!!.quantityGrams, 0.0)
 
         repository.deleteEntry(id)
         assertNull(repository.getEntry(id))
     }
 
     @Test
-    fun observesEntriesInInclusiveDateRange() = runTest {
-        repository.logFood(draft(date = day.minusDays(1)))
-        repository.logFood(draft(date = day))
-        repository.logFood(draft(date = day.plusDays(1)))
+    fun severalMealsOfTheSameCategoryAreOrderedChronologically() = runTest {
+        meal(MealCategory.SNACK, time = LocalTime.of(16, 0), name = "Late snack")
+        meal(MealCategory.DINNER, time = LocalTime.of(20, 0))
+        meal(MealCategory.SNACK, time = LocalTime.of(10, 0))
+        meal(MealCategory.OTHER, date = day.plusDays(1))
+        val meals = repository.observeMeals(day, day).first()
+        assertEquals(listOf(LocalTime.of(10, 0), LocalTime.of(16, 0), LocalTime.of(20, 0)), meals.map { it.time })
+        assertEquals("Late snack", meals[1].customName)
+        assertEquals(4, repository.observeMeals(day, day.plusDays(1)).first().size)
+    }
+
+    @Test
+    fun updateMealRenamesAndReschedulesButKeepsFoods() = runTest {
+        val mealId = meal()
+        val entryId = repository.logFood(draft(mealId))
+        repository.updateMeal(mealId, MealDraft(MealCategory.OTHER, "  Brunch  ", day.plusDays(1), LocalTime.of(11, 0)))
+        val updated = repository.getMeal(mealId)!!
+        assertEquals(MealCategory.OTHER, updated.category)
+        assertEquals("Brunch", updated.customName)
+        assertEquals(day.plusDays(1), updated.date)
+        assertEquals(mealId, repository.getEntry(entryId)!!.mealId)
+
+        repository.updateMeal(mealId, MealDraft(MealCategory.LUNCH, "   ", day, LocalTime.NOON))
+        assertNull(repository.getMeal(mealId)!!.customName)
+    }
+
+    @Test
+    fun deletingMealDeletesItsFoodsOnly() = runTest {
+        val a = meal()
+        val b = meal(MealCategory.LUNCH, time = LocalTime.NOON)
+        val inA = repository.logFood(draft(a))
+        val inB = repository.logFood(draft(b))
+        repository.deleteMeal(a)
+        assertNull(repository.getMeal(a))
+        assertNull(repository.getEntry(inA))
+        assertEquals(b, repository.getEntry(inB)!!.mealId)
+    }
+
+    @Test
+    fun observesEntriesByMealDateInclusiveRange() = runTest {
+        repository.logFood(draft(meal(date = day.minusDays(1))))
+        repository.logFood(draft(meal(date = day)))
+        repository.logFood(draft(meal(date = day.plusDays(1))))
         assertEquals(1, repository.observeEntries(day, day).first().size)
         assertEquals(3, repository.observeEntries(day.minusDays(1), day.plusDays(1)).first().size)
     }

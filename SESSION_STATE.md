@@ -3,45 +3,39 @@
 _Last updated: 2026-12-11_
 
 ## Current state
-- Milestone 0 (foundation) and Milestone 1 (Room database and manual food logging) are complete and verified.
-- Next milestone has **not** been started; the user decides what comes next.
+- Milestones 0 (foundation), 1 (Room + manual logging) and 2a (dynamic meals and snacks) are complete and verified.
+- Next feature has **not** been started; the user decides what comes next.
 
 ## Git
-- Branch `main`, no remote. Commits: `58805a2 Initial project foundation`, then `Add Room database and manual food logging` (Milestone 1, includes this file; see `git log -1`).
-- No uncommitted changes at the time of writing. Commit only with user approval.
+- Branch `main`, no remote. Last commit: `ce03cd1 Add Room database and manual food logging`.
+- **Uncommitted changes**: all of Milestone 2a (awaiting user approval to commit).
 
-## Latest changes (Milestone 1)
-- Room DB v1: `foods` (reusable, with `source`/`external_id`/`barcode` for future imports), `meals` (unlimited, `sort_order`; seeded Breakfast/Lunch/Dinner/Snack), `food_entries` (date, time, grams, meal).
-- Manual entry form: name, kcal, protein, carbs, fat (required) and fiber (optional) per 100 g, plus grams from the kitchen scale, meal, date and time; live calculated totals.
-- Diary: day navigation, entries grouped by meal, meal and day totals, edit and delete (with confirmation).
+## Latest changes (Milestone 2a)
+- Room DB v2. `meals` is now a *logged meal*: `category` (BREAKFAST/LUNCH/DINNER/SNACK/OTHER), optional custom `name`, `date`, `time`. No seeded rows any more.
+- `food_entries` lost `date`/`time` (owned by the meal); `meal_id` FK is `ON DELETE CASCADE` (deleting a meal deletes its foods).
+- Migration 1→2 (`core/database/Migrations.kt`): one meal per (old slot, day) with entries, timed at the earliest entry; the 4 seeded slots map to categories by `sort_order`, other slots become OTHER with their name as custom name. All entries preserved.
+- Diary: "Add meal" FAB (dialog: category chips, custom name, date, time), per-meal card with time, kcal, macros, foods, "Add food", menu (edit/delete meal); meals sorted chronologically; day totals card.
+- Food entry form no longer has meal/date/time; route is `FoodEntryRoute(entryId?, mealId?)`.
 
 ## Key technical decisions
-- Single `:app` module, packages `core/{model,data,database,designsystem,ui}`, `feature/*`, `navigation`, `di`.
-- Manual DI (`di/AppContainer.kt`), no Hilt. Navigation 3 with per-tab back stacks (`navigation/CaloriqNavigator.kt`).
-- Entries store a **nutrition snapshot** (name and per-100 g values); `food_id` uses `ON DELETE SET NULL`. Editing an entry never changes the food row.
-- Unknown nutrients are `null`, never 0. UI shows "—"; incomplete totals are shown as "≥ x" (`NutrientTotal.isComplete`).
-- Dates and times are stored as ISO text (`LocalDate`, `HH:mm`) for sortable range queries and exports.
-- Identical manual foods are reused (`FoodDao.findManualFood`).
-- Toolchain: AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.9.4, compileSdk 37.2, targetSdk 37, minSdk 26.
+- Single `:app` module, packages `core/{model,data,database,designsystem,ui}`, `feature/*`, `navigation`, `di`. Manual DI (`di/AppContainer.kt`), Navigation 3.
+- Entries store a **nutrition snapshot**; `food_id` uses `ON DELETE SET NULL`. Unknown nutrients are `null` (UI "—", totals "≥ x").
+- Dates/times stored as ISO text. Default category labels come from string resources (`mealLabel` in `core/ui/MealFormat.kt`), so they follow the device language.
+- Toolchain: AGP 9.5.3, Gradle 9.9.4, compileSdk 37.2, minSdk 26.
 
 ## Relevant files
-- `core/database/` (entities, DAOs, `CaloriqDatabase`, `Converters`), `core/data/repository/FoodLogRepository.kt`
-- `core/model/NutritionFacts.kt`, `FoodEntry.kt`
-- `feature/foodentry/` (form, validation, ViewModel), `feature/diary/`
-- Schema: `app/schemas/.../1.json`
+- `core/database/` (entities, DAOs, `CaloriqDatabase`, `Migrations.kt`), `core/data/repository/FoodLogRepository.kt`
+- `core/model/Meal.kt`, `FoodEntry.kt`; `feature/diary/` (`DiaryScreen`, `MealDialog`, ViewModel); `feature/foodentry/`
+- Schemas: `app/schemas/.../1.json`, `2.json`
 
 ## Tests (last run)
-- Unit tests: 18 passed, 0 failed.
-- Room instrumented tests: 6 passed, 0 failed (emulator only).
-- Lint: no issues. Debug and release builds succeed.
-- Run instrumented tests with `ANDROID_SERIAL=emulator-5554`: the user's physical phone is also connected over wireless ADB, so never install on it.
+- Unit: 18 passed. Instrumented (emulator): 10 passed (incl. `MigrationTest` on a real v1 DB file). Lint clean; debug and release build OK.
+- Run instrumented tests with `ANDROID_SERIAL=emulator-5554` (AVD `Medium_Phone_API_37.0`); never install on the physical phone connected over wireless ADB.
 
 ## Open issues / limitations
-- No food library screen yet (browse, edit, delete foods).
-- Only grams; no millilitres or servings.
-- The Today summary card is still a placeholder (needs goals, Milestone 3).
-- Default meal names are stored in the device language at first launch.
-- Migration tests are not needed until schema v2.
+- A food cannot be moved to another meal (delete and re-add).
+- No food library screen; only grams; Today summary card is a placeholder (needs goals, Milestone 3).
+- No copy of meals/days, recents or favourites yet (Milestone 2b).
 
 ## Next step
-- Wait for the user to choose the next feature (see `ROADMAP.md`).
+- Commit Milestone 2a after user approval, then wait for the user to choose the next feature (`ROADMAP.md`). Context reset recommended.

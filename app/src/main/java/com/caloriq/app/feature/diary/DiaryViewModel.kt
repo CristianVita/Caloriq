@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.model.FoodEntry
 import com.caloriq.app.core.model.Meal
+import com.caloriq.app.core.model.MealDraft
 import com.caloriq.app.core.model.NutritionTotals
 import com.caloriq.app.di.caloriqApplication
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 
@@ -36,7 +38,7 @@ data class DiaryUiState(
 
 class DiaryViewModel(
     private val savedStateHandle: SavedStateHandle,
-    repository: FoodLogRepository,
+    private val repository: FoodLogRepository,
     clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
@@ -47,7 +49,7 @@ class DiaryViewModel(
     val uiState: StateFlow<DiaryUiState> = selectedEpochDay
         .flatMapLatest { epochDay ->
             val date = LocalDate.ofEpochDay(epochDay)
-            combine(repository.observeMeals(), repository.observeEntries(date, date)) { meals, entries ->
+            combine(repository.observeMeals(date, date), repository.observeEntries(date, date)) { meals, entries ->
                 buildState(date, meals, entries)
             }
         }
@@ -59,6 +61,18 @@ class DiaryViewModel(
 
     fun selectDate(date: LocalDate) {
         savedStateHandle[KEY_EPOCH_DAY] = date.toEpochDay()
+    }
+
+    fun createMeal(draft: MealDraft) {
+        viewModelScope.launch { repository.createMeal(draft) }
+    }
+
+    fun updateMeal(id: Long, draft: MealDraft) {
+        viewModelScope.launch { repository.updateMeal(id, draft) }
+    }
+
+    fun deleteMeal(id: Long) {
+        viewModelScope.launch { repository.deleteMeal(id) }
     }
 
     private fun shiftDays(days: Long) {
@@ -76,11 +90,11 @@ class DiaryViewModel(
     }
 }
 
-/** Groups a day's entries by meal, in meal order; meals without entries are omitted. */
+/** One section per meal in chronological order (meals arrive sorted); meals without foods are kept. */
 internal fun buildState(date: LocalDate, meals: List<Meal>, entries: List<FoodEntry>): DiaryUiState {
     val byMeal = entries.groupBy { it.mealId }
-    val sections = meals.mapNotNull { meal ->
-        val mealEntries = byMeal[meal.id] ?: return@mapNotNull null
+    val sections = meals.map { meal ->
+        val mealEntries = byMeal[meal.id].orEmpty()
         MealSection(meal, mealEntries, NutritionTotals.of(mealEntries.map { it.nutrition }))
     }
     return DiaryUiState(

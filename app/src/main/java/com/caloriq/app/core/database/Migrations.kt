@@ -1,0 +1,58 @@
+package com.caloriq.app.core.database
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+/**
+ * v1 -> v2: meals become logged meals with their own date and time.
+ * Every (old meal slot, date) pair that has entries becomes one meal, timed at
+ * its earliest entry. The four seeded slots map to the default categories;
+ * any other slot keeps its name as a custom name under "Other".
+ * All food entries are preserved.
+ */
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TEMP TABLE meal_groups (new_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "old_meal_id INTEGER NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO meal_groups (old_meal_id, date, time) " +
+                "SELECT meal_id, date, MIN(time) FROM food_entries GROUP BY meal_id, date ORDER BY date, MIN(time), meal_id",
+        )
+        db.execSQL(
+            "CREATE TABLE meals_new (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`category` TEXT NOT NULL, `name` TEXT, `date` TEXT NOT NULL, `time` TEXT NOT NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO meals_new (id, category, name, date, time) " +
+                "SELECT g.new_id, " +
+                "CASE m.sort_order WHEN 0 THEN 'BREAKFAST' WHEN 1 THEN 'LUNCH' WHEN 2 THEN 'DINNER' WHEN 3 THEN 'SNACK' ELSE 'OTHER' END, " +
+                "CASE WHEN m.sort_order BETWEEN 0 AND 3 THEN NULL ELSE m.name END, g.date, g.time " +
+                "FROM meal_groups g JOIN meals m ON m.id = g.old_meal_id",
+        )
+        db.execSQL(
+            "CREATE TABLE food_entries_new (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `food_id` INTEGER, " +
+                "`meal_id` INTEGER NOT NULL, `quantity_g` REAL NOT NULL, `food_name` TEXT NOT NULL, `food_brand` TEXT, " +
+                "`energy_kcal_100g` REAL, `protein_g_100g` REAL, `carbs_g_100g` REAL, `fat_g_100g` REAL, `fiber_g_100g` REAL, " +
+                "`source` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`food_id`) REFERENCES `foods`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                "FOREIGN KEY(`meal_id`) REFERENCES `meals`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL(
+            "INSERT INTO food_entries_new (id, food_id, meal_id, quantity_g, food_name, food_brand, energy_kcal_100g, " +
+                "protein_g_100g, carbs_g_100g, fat_g_100g, fiber_g_100g, source, created_at, updated_at) " +
+                "SELECT e.id, e.food_id, g.new_id, e.quantity_g, e.food_name, e.food_brand, e.energy_kcal_100g, " +
+                "e.protein_g_100g, e.carbs_g_100g, e.fat_g_100g, e.fiber_g_100g, e.source, e.created_at, e.updated_at " +
+                "FROM food_entries e JOIN meal_groups g ON g.old_meal_id = e.meal_id AND g.date = e.date",
+        )
+        db.execSQL("DROP TABLE food_entries")
+        db.execSQL("DROP TABLE meals")
+        db.execSQL("ALTER TABLE meals_new RENAME TO meals")
+        db.execSQL("ALTER TABLE food_entries_new RENAME TO food_entries")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_meals_date_time` ON `meals` (`date`, `time`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_food_entries_food_id` ON `food_entries` (`food_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_food_entries_meal_id` ON `food_entries` (`meal_id`)")
+        db.execSQL("DROP TABLE meal_groups")
+    }
+}
