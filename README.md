@@ -4,8 +4,8 @@ Caloriq is a calorie and nutrition tracker for Android. It works entirely on
 your phone: **no account, no subscription and no cloud backend** are needed
 for any core feature. Your data lives in a local database on the device.
 
-> Status: **0.1.0, foundation.** The project skeleton, design system and
-> navigation are in place. Features are built and tested one at a time; see
+> Status: **Milestone 1.** Foundation plus a local Room database and manual
+> food logging in the Diary. Features are built and tested one at a time; see
 > [ROADMAP.md](ROADMAP.md).
 
 ## Tech stack
@@ -58,7 +58,9 @@ app/src/main/java/com/caloriq/app/
 │   └── ViewModelFactoryExt.kt
 ├── core/
 │   ├── model/                 # Plain domain models (no Android dependencies)
-│   ├── data/                  # Repositories (preferences now, Room later)
+│   ├── data/                  # Repositories (preferences, food log)
+│   ├── database/              # Room database, entities, DAOs, converters
+│   ├── ui/                    # Shared formatting (nutrition values, dates)
 │   └── designsystem/
 │       ├── theme/             # Colours, typography, shapes, spacing, CaloriqTheme
 │       └── component/         # Reusable composables (screen scaffold, empty state…)
@@ -73,8 +75,8 @@ app/src/main/java/com/caloriq/app/
 
 ## Architecture
 
-- **Local first.** Everything is stored on the device. Room will hold
-  nutrition data (foods, meals, log entries, weight); DataStore holds small
+- **Local first.** Everything is stored on the device. Room holds
+  nutrition data (foods, meals, food log entries); DataStore holds small
   settings. Network access will be added only for optional features
   (for example barcode lookups or AI meal recognition), never for the core.
 - **Unidirectional data flow.** Screens observe a `StateFlow` from their

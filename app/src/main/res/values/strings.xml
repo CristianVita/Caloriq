@@ -15,8 +15,59 @@
     <string name="macro_fat">Fat</string>
 
     <string name="diary_title">Diary</string>
-    <string name="diary_empty_title">No history yet</string>
-    <string name="diary_empty_body">Every day you log will be kept here, on this device, ready to review.</string>
+    <string name="diary_empty_title">Nothing logged on this day</string>
+    <string name="diary_empty_body">Tap Add food to log what you ate, weighed on your kitchen scale.</string>
+    <string name="diary_add_food">Add food</string>
+    <string name="diary_previous_day">Previous day</string>
+    <string name="diary_next_day">Next day</string>
+    <string name="diary_day_total">Day total</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="date_tomorrow">Tomorrow</string>
+
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_snack">Snack</string>
+
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="value_kcal">%1$s kcal</string>
+    <string name="value_g">%1$s g</string>
+    <string name="value_unknown">—</string>
+    <string name="value_at_least">≥ %1$s</string>
+    <string name="totals_incomplete">≥ means some foods have unknown values for that nutrient.</string>
+    <string name="entry_subtitle">%1$s g · %2$s</string>
+    <string name="macro_fiber">Fiber</string>
+
+    <string name="entry_title_new">Log food</string>
+    <string name="entry_title_edit">Edit entry</string>
+    <string name="entry_back">Back</string>
+    <string name="entry_delete">Delete</string>
+    <string name="entry_delete_title">Delete this entry?</string>
+    <string name="entry_delete_body">This cannot be undone.</string>
+    <string name="entry_cancel">Cancel</string>
+    <string name="entry_ok">OK</string>
+    <string name="entry_save">Save</string>
+    <string name="entry_food_name">Food name</string>
+    <string name="entry_section_per_100g">Nutrition per 100 g</string>
+    <string name="entry_energy">Calories</string>
+    <string name="entry_protein">Protein</string>
+    <string name="entry_carbs">Carbohydrates</string>
+    <string name="entry_fat">Fat</string>
+    <string name="entry_fiber_optional">Fiber (optional)</string>
+    <string name="entry_section_portion">Portion</string>
+    <string name="entry_quantity">Weight on scale</string>
+    <string name="entry_meal">Meal</string>
+    <string name="entry_date">Date</string>
+    <string name="entry_time">Time</string>
+    <string name="entry_calculated_for">For %1$s g</string>
+    <string name="entry_calculated_hint">Enter values per 100 g and the weight to see the totals.</string>
+    <string name="error_required">Required</string>
+    <string name="error_invalid_number">Enter a valid number</string>
+    <string name="error_out_of_range">Value out of range</string>
+    <string name="error_macros_exceed">Protein, carbs and fat exceed 100 g per 100 g</string>
+    <string name="error_meal_required">Choose a meal</string>
 
     <string name="progress_title">Progress</string>
     <string name="progress_empty_title">Track your journey</string>

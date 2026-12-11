@@ -51,6 +51,19 @@ These rules apply to every development session on the Caloriq project.
   - any problems or limitations.
 - Do not ask for clarification on minor technical decisions, but ask for approval before major architectural changes.
 
+## Context Management and Session Continuity
+
+- Maintain a `SESSION_STATE.md` file in the project root.
+- Update it after each completed feature.
+- Include: current project state, latest changes, important technical decisions, relevant files, test results, unresolved issues and the next step.
+- Record the latest Git commit and whether there are uncommitted changes.
+- Keep it concise, preferably under 1500 tokens.
+- Overwrite outdated information instead of accumulating an unlimited history.
+- Do not include full source code, complete logs, secrets or redundant information.
+- At the start of a new session, read `SESSION_STATE.md` and `ROADMAP.md` before implementing anything.
+- If the documentation differs from the existing code, the code and the Git state take precedence.
+- Recommend a context reset after completing a milestone or when the conversation history becomes unnecessarily large.
+
 ## Core project principles
 
 - Local-first architecture.

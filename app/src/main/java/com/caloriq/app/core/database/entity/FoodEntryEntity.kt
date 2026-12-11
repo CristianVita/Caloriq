@@ -1,0 +1,58 @@
+package com.caloriq.app.core.database.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import com.caloriq.app.core.model.FoodSource
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * A logged portion. Name and per-100 g nutrients are copied from the food at
+ * save time (snapshot), so editing or deleting the food never rewrites history.
+ * [foodId] becomes null if the food is deleted; entries without a food (e.g.
+ * future AI estimates) are allowed.
+ */
+@Entity(
+    tableName = "food_entries",
+    foreignKeys = [
+        ForeignKey(
+            entity = FoodEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["food_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+        ForeignKey(
+            entity = MealEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["meal_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index(value = ["date", "time"]),
+        Index("food_id"),
+        Index("meal_id"),
+    ],
+)
+data class FoodEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "food_id") val foodId: Long?,
+    @ColumnInfo(name = "meal_id") val mealId: Long,
+    val date: LocalDate,
+    val time: LocalTime,
+    @ColumnInfo(name = "quantity_g") val quantityGrams: Double,
+    @ColumnInfo(name = "food_name") val foodName: String,
+    @ColumnInfo(name = "food_brand") val foodBrand: String? = null,
+    @ColumnInfo(name = "energy_kcal_100g") val energyKcalPer100g: Double?,
+    @ColumnInfo(name = "protein_g_100g") val proteinPer100g: Double?,
+    @ColumnInfo(name = "carbs_g_100g") val carbsPer100g: Double?,
+    @ColumnInfo(name = "fat_g_100g") val fatPer100g: Double?,
+    @ColumnInfo(name = "fiber_g_100g") val fiberPer100g: Double?,
+    val source: FoodSource,
+    @ColumnInfo(name = "created_at") val createdAt: Instant,
+    @ColumnInfo(name = "updated_at") val updatedAt: Instant,
+)

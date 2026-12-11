@@ -16,12 +16,21 @@ starts. Everything listed under "Core" works offline with no account.
 
 ## Core
 
-### Milestone 1: Food database and manual logging
-- [ ] Room database (`CaloriqDatabase`) with exported schemas and migration tests
-- [ ] Food entity: name, brand, serving sizes, kcal, protein, carbs, fat, fibre, sugar, salt
-- [ ] Create, edit and delete custom foods
-- [ ] Log a food to a day with a quantity in grams, millilitres or servings
-- [ ] Today screen shows real totals in the summary card
+### ✅ Milestone 1: Room database and manual food logging
+- [x] Room database v1 (`foods`, `meals`, `food_entries`), schema exported to `app/schemas`
+- [x] Manual entry: name, kcal, protein, carbs, fat (required) and fibre (optional) per 100 g
+- [x] Portion in grams (kitchen scale), nutrition calculated automatically
+- [x] Entry linked to a meal, date and time; default meals seeded (Breakfast, Lunch, Dinner, Snack)
+- [x] Diary: day navigation, entries grouped by meal, meal and day totals
+- [x] Edit and delete entries; data persists across restarts
+- [x] Entries keep a nutrition snapshot, so editing or deleting a food never changes history
+- [x] Unknown values stay `null` (shown as "—"; incomplete totals shown as "≥")
+- [x] Identical manual foods are reused instead of duplicated
+- [x] Unit tests (calculation, validation, grouping) and Room instrumented tests
+
+Deferred to later milestones: food library screen (browse, edit, delete foods),
+millilitres and servings, Today summary card with real totals (needs goals),
+migration tests (first needed with schema v2).
 
 ### Milestone 2: Unlimited meals and snacks
 - [ ] User-defined meal slots (breakfast, lunch, snacks… as many as needed, reorderable)
