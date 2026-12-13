@@ -7,7 +7,7 @@ _Last updated: 2026-12-13_
 - The 2c grams/millilitres issue is fixed, verified and committed.
 
 ## Git
-- Branch `main`, no remote. Last commit: the unit fix (see `git log`).
+- Branch `main`, no remote. Last feature commit: `967ac8b Add distinct gram and millilitre units (Room schema v4)`.
 - No uncommitted changes after that commit.
 
 ## Latest changes (units)
