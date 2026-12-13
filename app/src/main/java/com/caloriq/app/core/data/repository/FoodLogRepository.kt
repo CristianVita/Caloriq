@@ -71,9 +71,11 @@ class FoodLogRepository(
     private suspend fun findOrCreateFood(draft: FoodEntryDraft, now: Instant): Long? {
         if (draft.foodId != null) return draft.foodId
         if (draft.source != FoodSource.MANUAL) return null
-        val facts = draft.per100g
+        val facts = draft.per100
         val name = draft.foodName.trim()
-        return foodDao.findManualFood(name, facts.energyKcal, facts.protein, facts.carbs, facts.fat, facts.fiber)?.id
+        return foodDao.findManualFood(
+            name, facts.energyKcal, facts.protein, facts.carbs, facts.fat, facts.fiber, draft.nutritionUnit, draft.densityGPerMl,
+        )?.id
             ?: foodDao.insert(
                 FoodEntity(
                     name = name,
@@ -85,6 +87,8 @@ class FoodLogRepository(
                     saturatedFatPer100g = facts.saturatedFat,
                     sugarsPer100g = facts.sugars,
                     saltPer100g = facts.salt,
+                    nutritionUnit = draft.nutritionUnit,
+                    densityGPerMl = draft.densityGPerMl,
                     source = FoodSource.MANUAL,
                     lastUsedAt = now,
                     createdAt = now,
@@ -108,8 +112,11 @@ private fun FoodEntryEntity.toModel() = FoodEntry(
     foodId = foodId,
     mealId = mealId,
     foodName = foodName,
-    quantityGrams = quantityGrams,
-    per100g = NutritionFacts(
+    quantity = quantity,
+    quantityUnit = quantityUnit,
+    nutritionUnit = nutritionUnit,
+    densityGPerMl = densityGPerMl,
+    per100 = NutritionFacts(
         energyKcal = energyKcalPer100g,
         protein = proteinPer100g,
         carbs = carbsPer100g,
@@ -126,17 +133,20 @@ private fun FoodEntryEntity.toModel() = FoodEntry(
 private fun FoodEntryDraft.toEntity(foodId: Long?, createdAt: Instant, updatedAt: Instant) = FoodEntryEntity(
     foodId = foodId,
     mealId = mealId,
-    quantityGrams = quantityGrams,
+    quantity = quantity,
+    quantityUnit = quantityUnit,
+    nutritionUnit = nutritionUnit,
+    densityGPerMl = densityGPerMl,
     foodName = foodName.trim(),
     foodBrand = brand,
-    energyKcalPer100g = per100g.energyKcal,
-    proteinPer100g = per100g.protein,
-    carbsPer100g = per100g.carbs,
-    fatPer100g = per100g.fat,
-    fiberPer100g = per100g.fiber,
-    saturatedFatPer100g = per100g.saturatedFat,
-    sugarsPer100g = per100g.sugars,
-    saltPer100g = per100g.salt,
+    energyKcalPer100g = per100.energyKcal,
+    proteinPer100g = per100.protein,
+    carbsPer100g = per100.carbs,
+    fatPer100g = per100.fat,
+    fiberPer100g = per100.fiber,
+    saturatedFatPer100g = per100.saturatedFat,
+    sugarsPer100g = per100.sugars,
+    saltPer100g = per100.salt,
     source = source,
     createdAt = createdAt,
     updatedAt = updatedAt,

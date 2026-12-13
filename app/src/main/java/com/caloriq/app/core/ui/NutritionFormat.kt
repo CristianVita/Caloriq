@@ -3,6 +3,7 @@ package com.caloriq.app.core.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.caloriq.app.R
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutrientTotal
 import java.text.DecimalFormat
 import java.time.LocalTime
@@ -37,3 +38,14 @@ fun formatTotal(total: NutrientTotal, format: @Composable (Double?) -> String): 
     val text = format(total.value)
     return if (total.value != null && !total.isComplete) stringResource(R.string.value_at_least, text) else text
 }
+
+/** An amount with its unit ("200 g", "250 ml"). */
+@Composable
+fun formatAmount(value: Double, unit: MeasureUnit): String = stringResource(
+    if (unit == MeasureUnit.GRAM) R.string.value_g else R.string.value_ml,
+    NutritionFormat.grams(value),
+)
+
+@Composable
+fun unitSymbol(unit: MeasureUnit): String =
+    stringResource(if (unit == MeasureUnit.GRAM) R.string.unit_g else R.string.unit_ml)

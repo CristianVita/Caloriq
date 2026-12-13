@@ -48,8 +48,8 @@ class FoodLogRepositoryTest {
     private fun draft(mealId: Long, name: String = "Oats", grams: Double = 40.0, fiber: Double? = null) =
         FoodEntryDraft(
             foodName = name,
-            per100g = NutritionFacts(389.0, 16.9, 66.3, 6.9, fiber),
-            quantityGrams = grams,
+            per100 = NutritionFacts(389.0, 16.9, 66.3, 6.9, fiber),
+            quantity = grams,
             mealId = mealId,
         )
 
@@ -82,12 +82,12 @@ class FoodLogRepositoryTest {
         val sql = db.openHelper.writableDatabase
         sql.execSQL("UPDATE foods SET name = 'Changed', energy_kcal_100g = 1 WHERE id = ?", arrayOf<Any>(foodId))
         assertEquals("Oats", repository.getEntry(id)!!.foodName)
-        assertEquals(389.0, repository.getEntry(id)!!.per100g.energyKcal!!, 0.0)
+        assertEquals(389.0, repository.getEntry(id)!!.per100.energyKcal!!, 0.0)
 
         sql.execSQL("DELETE FROM foods WHERE id = ?", arrayOf<Any>(foodId))
         val orphan = repository.getEntry(id)!!
         assertNull(orphan.foodId)
-        assertEquals(389.0, orphan.per100g.energyKcal!!, 0.0)
+        assertEquals(389.0, orphan.per100.energyKcal!!, 0.0)
     }
 
     @Test
@@ -95,7 +95,7 @@ class FoodLogRepositoryTest {
         val mealId = meal()
         val id = repository.logFood(draft(mealId))
         repository.updateEntry(id, draft(mealId, grams = 120.0))
-        assertEquals(120.0, repository.getEntry(id)!!.quantityGrams, 0.0)
+        assertEquals(120.0, repository.getEntry(id)!!.quantity, 0.0)
 
         repository.deleteEntry(id)
         assertNull(repository.getEntry(id))

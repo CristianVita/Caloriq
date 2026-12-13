@@ -6,10 +6,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.MeasureUnit
 import java.time.Instant
 
 /**
- * A logged portion. Name and per-100 g nutrients are copied from the food at
+ * A logged portion. Name, per-100 nutrients, units and density are copied from the food at
  * save time (snapshot), so editing or deleting the food never rewrites history.
  * [foodId] becomes null if the food is deleted; entries without a food (e.g.
  * future AI estimates) are allowed. Deleting the meal deletes its entries.
@@ -39,7 +40,11 @@ data class FoodEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "food_id") val foodId: Long?,
     @ColumnInfo(name = "meal_id") val mealId: Long,
-    @ColumnInfo(name = "quantity_g") val quantityGrams: Double,
+    /** In [quantityUnit] (the column name predates millilitre support). */
+    @ColumnInfo(name = "quantity_g") val quantity: Double,
+    @ColumnInfo(name = "quantity_unit", defaultValue = "GRAM") val quantityUnit: MeasureUnit = MeasureUnit.GRAM,
+    @ColumnInfo(name = "nutrition_unit", defaultValue = "GRAM") val nutritionUnit: MeasureUnit = MeasureUnit.GRAM,
+    @ColumnInfo(name = "density_g_per_ml") val densityGPerMl: Double? = null,
     @ColumnInfo(name = "food_name") val foodName: String,
     @ColumnInfo(name = "food_brand") val foodBrand: String? = null,
     @ColumnInfo(name = "energy_kcal_100g") val energyKcalPer100g: Double?,

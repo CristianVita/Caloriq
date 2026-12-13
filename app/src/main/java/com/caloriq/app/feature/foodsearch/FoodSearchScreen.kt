@@ -42,6 +42,7 @@ import com.caloriq.app.R
 import com.caloriq.app.core.designsystem.component.RemoteImage
 import com.caloriq.app.core.designsystem.component.SectionHeader
 import com.caloriq.app.core.designsystem.theme.Spacing
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.ui.formatKcal
 import com.caloriq.app.core.ui.message
 
@@ -189,7 +190,14 @@ private fun ResultRow(result: FoodResult, onClick: () -> Unit) {
                 )
             }
             Text(
-                stringResource(R.string.search_kcal_per_100g, formatKcal(result.per100g.energyKcal)),
+                stringResource(
+                    when (result.nutritionUnit) {
+                        MeasureUnit.GRAM -> R.string.search_kcal_per_100g
+                        MeasureUnit.MILLILITER -> R.string.search_kcal_per_100ml
+                        null -> R.string.search_kcal_per_100_unknown
+                    },
+                    formatKcal(result.per100.energyKcal),
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )

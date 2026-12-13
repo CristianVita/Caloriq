@@ -71,9 +71,11 @@ class OpenFoodFactsApi : FoodDatabaseApi {
     private companion object {
         const val SEARCH_URL = "https://search.openfoodfacts.org/search"
         const val PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product"
-        const val SEARCH_FIELDS = "code,product_name,generic_name,brands,countries,image_small_url,nutriments"
-        const val PRODUCT_FIELDS = "code,product_name,generic_name,brands,countries_tags,image_front_small_url,nutriments"
+        const val UNIT_FIELDS = "nutrition_data_per,product_quantity_unit"
+        const val SEARCH_FIELDS = "code,product_name,generic_name,brands,countries,image_small_url,nutriments,$UNIT_FIELDS"
+        const val PRODUCT_FIELDS = "code,product_name,generic_name,brands,countries_tags,image_front_small_url,nutriments,$UNIT_FIELDS"
         const val TIMEOUT_MS = 10_000
+
 
         // Open Food Facts asks apps to identify themselves; no personal data is included.
         const val USER_AGENT = "Caloriq/0.1 (Android food diary)"

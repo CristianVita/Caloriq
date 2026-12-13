@@ -77,3 +77,20 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_foods_barcode` ON `foods` (`barcode`)")
     }
 }
+
+/**
+ * v3 -> v4: grams and millilitres. Adds units and optional density.
+ * Logged entries were entered and shown in grams per 100 g, and stay that way.
+ * Manual foods were typed per 100 g. Imported foods may be liquids, so their
+ * reference unit is left unknown and the user is asked on next use.
+ */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `foods` ADD COLUMN `nutrition_unit` TEXT")
+        db.execSQL("ALTER TABLE `foods` ADD COLUMN `density_g_per_ml` REAL")
+        db.execSQL("UPDATE `foods` SET `nutrition_unit` = 'GRAM' WHERE `source` = 'MANUAL'")
+        db.execSQL("ALTER TABLE `food_entries` ADD COLUMN `quantity_unit` TEXT NOT NULL DEFAULT 'GRAM'")
+        db.execSQL("ALTER TABLE `food_entries` ADD COLUMN `nutrition_unit` TEXT NOT NULL DEFAULT 'GRAM'")
+        db.execSQL("ALTER TABLE `food_entries` ADD COLUMN `density_g_per_ml` REAL")
+    }
+}

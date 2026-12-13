@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,10 +47,12 @@ import com.caloriq.app.core.designsystem.component.RemoteImage
 import com.caloriq.app.core.designsystem.component.SectionHeader
 import com.caloriq.app.core.designsystem.theme.CaloriqTheme
 import com.caloriq.app.core.designsystem.theme.Spacing
-import com.caloriq.app.core.ui.NutritionFormat
+import com.caloriq.app.core.ui.formatAmount
 import com.caloriq.app.core.ui.formatGrams
 import com.caloriq.app.core.ui.formatKcal
 import com.caloriq.app.core.ui.message
+import com.caloriq.app.core.ui.unitSymbol
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.FoodSource
 import com.caloriq.app.navigation.FoodEntryRoute
 
@@ -155,7 +158,29 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
         modifier = Modifier.fillMaxWidth(),
     )
 
-    SectionHeader(stringResource(R.string.entry_section_per_100g))
+    SectionHeader(stringResource(R.string.entry_section_per_100))
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        MeasureUnit.entries.forEach { unit ->
+            FilterChip(
+                selected = unit == form.nutritionUnit,
+                onClick = {
+                    viewModel.updateForm(FormField.UNIT, FormField.QUANTITY, FormField.DENSITY) {
+                        it.copy(nutritionUnit = unit, quantityUnit = it.quantityUnit?.takeIf { q -> q != unit })
+                    }
+                },
+                label = {
+                    Text(stringResource(if (unit == MeasureUnit.GRAM) R.string.entry_per_100g else R.string.entry_per_100ml))
+                },
+            )
+        }
+    }
+    if (form.nutritionUnit == null) {
+        Text(
+            stringResource(R.string.entry_unit_missing),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (FormField.UNIT in errors) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     NumberField(stringResource(R.string.entry_energy), form.energyKcal, stringResource(R.string.unit_kcal), errors[FormField.ENERGY]) { v ->
         viewModel.updateForm(FormField.ENERGY) { it.copy(energyKcal = v) }
     }
@@ -191,9 +216,35 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
     }
 
     SectionHeader(stringResource(R.string.entry_section_portion))
-    NumberField(stringResource(R.string.entry_quantity), form.grams, stringResource(R.string.unit_g), errors[FormField.GRAMS]) { v ->
-        viewModel.updateForm(FormField.GRAMS) { it.copy(grams = v) }
+    val basis = form.nutritionUnit
+    val consumed = form.quantityUnit ?: basis
+    NumberField(stringResource(R.string.entry_quantity), form.quantity, consumed?.let { unitSymbol(it) }.orEmpty(), errors[FormField.QUANTITY]) { v ->
+        viewModel.updateForm(FormField.QUANTITY) { it.copy(quantity = v) }
     }
+    // The other unit is offered only with a known density (or to show an earlier choice that lacks one).
+    if (basis != null && (form.validDensity() != null || consumed != basis)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            MeasureUnit.entries.forEach { unit ->
+                FilterChip(
+                    selected = unit == consumed,
+                    onClick = {
+                        viewModel.updateForm(FormField.QUANTITY, FormField.DENSITY) {
+                            it.copy(quantityUnit = unit.takeIf { chosen -> chosen != basis })
+                        }
+                    },
+                    label = { Text(unitSymbol(unit)) },
+                )
+            }
+        }
+    }
+    NumberField(stringResource(R.string.entry_density), form.density, stringResource(R.string.unit_g_per_ml), errors[FormField.DENSITY]) { v ->
+        viewModel.updateForm(FormField.DENSITY) { it.copy(density = v) }
+    }
+    Text(
+        stringResource(R.string.entry_density_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Photo, brand and data source of an imported food, with the required attribution. */
@@ -259,9 +310,10 @@ private fun CalculatedCard(form: FoodEntryForm) {
                 )
                 return@Column
             }
-            val grams = parseDecimal(form.grams) ?: 0.0
+            val basis = form.nutritionUnit ?: return@Column
+            val amount = parseDecimal(form.quantity) ?: 0.0
             Text(
-                stringResource(R.string.entry_calculated_for, NutritionFormat.grams(grams)),
+                stringResource(R.string.entry_calculated_for, formatAmount(amount, form.quantityUnit ?: basis)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -294,6 +346,7 @@ private fun errorText(error: FieldError): String = stringResource(
         FieldError.REQUIRED -> R.string.error_required
         FieldError.INVALID_NUMBER -> R.string.error_invalid_number
         FieldError.OUT_OF_RANGE -> R.string.error_out_of_range
+        FieldError.DENSITY_NEEDED -> R.string.error_density_needed
         FieldError.MACROS_EXCEED_100 -> R.string.error_macros_exceed
     },
 )

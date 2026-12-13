@@ -29,7 +29,7 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Unit tests (calculation, validation, grouping) and Room instrumented tests
 
 Deferred to later milestones: food library screen (browse, edit, delete foods),
-millilitres and servings, Today summary card with real totals (needs goals),
+servings, Today summary card with real totals (needs goals),
 migration tests (first needed with schema v2).
 
 ### ✅ Milestone 2a: Dynamic meals and snacks
@@ -43,7 +43,7 @@ migration tests (first needed with schema v2).
 ### ✅ Milestone 2c: Food database (Open Food Facts)
 - [x] Search by name, brand or barcode from "Add food"; diacritics-insensitive (`branza` finds `brânză`)
 - [x] Romanian products first, international ones after; deduplicated by barcode
-- [x] Result rows with photo, name, brand and kcal per 100 g; photos cached on disk
+- [x] Result rows with photo, name, brand and kcal per 100 g or ml; photos cached on disk
 - [x] Product screen with kcal, protein, carbs, fat, fibre, saturated fat, sugars and salt; quantity gives live totals
 - [x] Used products saved in Room (unique barcode) and searchable offline; "Recent foods" when the query is empty
 - [x] Manual correction of any value (kept for reuse, flagged "corrected"); manual food creation still available
@@ -51,10 +51,10 @@ migration tests (first needed with schema v2).
 - [x] Missing values stay unknown; offline, rate-limit and service errors shown with retry
 - [x] Debounce (700 ms), in-memory cache (15 min), 1-minute pause after HTTP 429; Room schema v3 with migration 2→3
 - [x] ODbL/CC BY-SA attribution shown in the search screen and on product entries
-- Not included (separate milestones): camera barcode scanning (7), OCR (8), AI recognition (9). Quantities are in grams only (ml/servings still deferred).
+- Not included (separate milestones): camera barcode scanning (7), OCR (8), AI recognition (9). Servings are still deferred.
 
 ### Known issues to fix (from 2c)
-- [ ] Distinct support for grams and millilitres, with no implicit conversion between them (OFF liquids are per 100 ml but are logged as grams today)
+- [x] Distinct grams and millilitres: nutrition per 100 g or 100 ml, conversion only with a known density (g/ml), unknown basis asked from the user; Room schema v4 with migration 3→4
 - [ ] Fix the bottom navigation bar overlapping the content of the product / food entry screen
 
 ### Milestone 2b: Remaining

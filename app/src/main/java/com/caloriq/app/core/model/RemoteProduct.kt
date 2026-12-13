@@ -6,9 +6,11 @@ data class RemoteProduct(
     val name: String,
     val brand: String?,
     val imageUrl: String?,
-    /** Per 100 g (100 ml for liquids); `null` nutrients are not provided by the database. */
-    val per100g: NutritionFacts,
+    /** Per 100 g or 100 ml (see [nutritionUnit]); `null` nutrients are not provided by the database. */
+    val per100: NutritionFacts,
     val sellsInRomania: Boolean,
+    /** Reference unit of the declaration; null when the database does not say reliably. */
+    val nutritionUnit: MeasureUnit? = null,
 )
 
 /** Why an online lookup failed; local data keeps working in every case. */

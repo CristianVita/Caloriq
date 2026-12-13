@@ -5,10 +5,12 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.MeasureUnit
 import java.time.Instant
 
 /**
- * A reusable food. Nutrient columns are per 100 g and nullable: `null` means
+ * A reusable food. Nutrient columns are per 100 g or 100 ml ([nutritionUnit];
+ * the `_100g` column suffix is historical) and nullable: `null` means
  * unknown. [source], [externalId] and [barcode] identify foods imported from
  * other sources later.
  */
@@ -33,6 +35,9 @@ data class FoodEntity(
     @ColumnInfo(name = "saturated_fat_g_100g") val saturatedFatPer100g: Double? = null,
     @ColumnInfo(name = "sugars_g_100g") val sugarsPer100g: Double? = null,
     @ColumnInfo(name = "salt_g_100g") val saltPer100g: Double? = null,
+    /** Reference unit of the values above; null = unknown, ask the user. */
+    @ColumnInfo(name = "nutrition_unit") val nutritionUnit: MeasureUnit? = null,
+    @ColumnInfo(name = "density_g_per_ml") val densityGPerMl: Double? = null,
     val source: FoodSource,
     @ColumnInfo(name = "external_id") val externalId: String? = null,
     val barcode: String? = null,

@@ -12,6 +12,7 @@ import com.caloriq.app.core.model.FoodLookupException
 import com.caloriq.app.core.model.FoodSource
 import com.caloriq.app.core.model.MealCategory
 import com.caloriq.app.core.model.MealDraft
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
 import com.caloriq.app.core.network.FoodDatabaseApi
@@ -55,7 +56,7 @@ class FoodCatalogRepositoryTest {
 
     private val facts = NutritionFacts(64.0, 3.3, 4.8, 3.5, null, saturatedFat = 2.3, sugars = 4.8, salt = 0.1)
     private fun product(code: String, name: String, ro: Boolean) =
-        RemoteProduct(code, name, "Brand", "https://x/$code.jpg", facts, ro)
+        RemoteProduct(code, name, "Brand", "https://x/$code.jpg", facts, ro, MeasureUnit.GRAM)
 
     private lateinit var db: CaloriqDatabase
     private lateinit var api: FakeApi
@@ -112,7 +113,7 @@ class FoodCatalogRepositoryTest {
     fun offlineFailsOnlyTheOnlineSearchAndSavedFoodsStillWork() = runTest {
         val p = product("1", "Brânză proaspătă", ro = true)
         api.romanian = listOf(p)
-        val id = catalog.saveFood(null, p, p.name, p.brand, p.per100g)
+        val id = catalog.saveFood(null, p, p.name, p.brand, p.per100, MeasureUnit.GRAM, null)
 
         api.failure = FoodLookupException.NoConnection(java.io.IOException("offline"))
         try {
@@ -142,14 +143,14 @@ class FoodCatalogRepositoryTest {
     @Test
     fun savingTheSameBarcodeTwiceKeepsOneFood() = runTest {
         val p = product("1", "Lapte", ro = true)
-        val first = catalog.saveFood(null, p, p.name, p.brand, p.per100g)
-        val second = catalog.saveFood(null, p, p.name, p.brand, p.per100g)
+        val first = catalog.saveFood(null, p, p.name, p.brand, p.per100, MeasureUnit.GRAM, null)
+        val second = catalog.saveFood(null, p, p.name, p.brand, p.per100, MeasureUnit.GRAM, null)
         assertEquals(first, second)
         assertEquals(1, catalog.searchLocal("").size)
         val food = catalog.getFood(first)!!
         assertEquals(FoodSource.OPEN_FOOD_FACTS, food.source)
         assertFalse(food.isCorrected)
-        assertEquals(0.1, food.per100g.salt!!, 0.0)
+        assertEquals(0.1, food.per100.salt!!, 0.0)
     }
 
     @Test
@@ -158,29 +159,70 @@ class FoodCatalogRepositoryTest {
         val mealId = log.createMeal(MealDraft(MealCategory.BREAKFAST, null, LocalDate.of(2026, 12, 11), LocalTime.of(8, 0)))
 
         // First log with the original values.
-        val foodId = catalog.saveFood(null, p, p.name, p.brand, p.per100g)
-        log.logFood(FoodEntryDraft("Lapte", p.per100g, 200.0, mealId, foodId, p.brand, FoodSource.OPEN_FOOD_FACTS))
+        val foodId = catalog.saveFood(null, p, p.name, p.brand, p.per100, MeasureUnit.GRAM, null)
+        log.logFood(FoodEntryDraft("Lapte", p.per100, 200.0, mealId, foodId, p.brand, FoodSource.OPEN_FOOD_FACTS))
 
         // The user corrects the calories and logs again.
-        val fixed = p.per100g.copy(energyKcal = 70.0)
-        assertEquals(foodId, catalog.saveFood(foodId, null, "Lapte", p.brand, fixed))
+        val fixed = p.per100.copy(energyKcal = 70.0)
+        assertEquals(foodId, catalog.saveFood(foodId, null, "Lapte", p.brand, fixed, MeasureUnit.GRAM, null))
         log.logFood(FoodEntryDraft("Lapte", fixed, 100.0, mealId, foodId, p.brand, FoodSource.OPEN_FOOD_FACTS))
 
         val food = catalog.getFood(foodId)!!
         assertTrue(food.isCorrected)
-        assertEquals(70.0, food.per100g.energyKcal!!, 0.0)
+        assertEquals(70.0, food.per100.energyKcal!!, 0.0)
         val entries = log.observeEntries(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 11)).first()
-        assertEquals(listOf(64.0, 70.0), entries.map { it.per100g.energyKcal }.sortedBy { it })
+        assertEquals(listOf(64.0, 70.0), entries.map { it.per100.energyKcal }.sortedBy { it })
         assertTrue(entries.all { it.source == FoodSource.OPEN_FOOD_FACTS && it.foodBrand == "Brand" })
-        assertEquals(2.3, entries.first().per100g.saturatedFat!!, 0.0)
+        assertEquals(2.3, entries.first().per100.saturatedFat!!, 0.0)
+    }
+
+    @Test
+    fun millilitreFoodAndDensityAreSavedAndSnapshotted() = runTest {
+        val p = product("1", "Lapte", ro = true).copy(nutritionUnit = null)
+        val day = LocalDate.of(2026, 12, 13)
+        val mealId = log.createMeal(MealDraft(MealCategory.BREAKFAST, null, day, LocalTime.of(8, 0)))
+
+        // The unit was unknown; choosing it is not a correction.
+        val foodId = catalog.saveFood(null, p, p.name, p.brand, p.per100, MeasureUnit.MILLILITER, 1.03)
+        val food = catalog.getFood(foodId)!!
+        assertEquals(MeasureUnit.MILLILITER, food.nutritionUnit)
+        assertFalse(food.isCorrected)
+
+        log.logFood(
+            FoodEntryDraft(
+                "Lapte", p.per100, 206.0, mealId, foodId, p.brand, FoodSource.OPEN_FOOD_FACTS,
+                MeasureUnit.GRAM, MeasureUnit.MILLILITER, 1.03,
+            ),
+        )
+        // Adding a density to a saved food is not a correction either.
+        catalog.saveFood(foodId, null, "Lapte", p.brand, p.per100, MeasureUnit.MILLILITER, null)
+        val other = catalog.saveFood(null, product("2", "Suc", ro = true), "Suc", "Brand", p.per100, MeasureUnit.GRAM, null)
+        catalog.saveFood(other, null, "Suc", "Brand", p.per100, MeasureUnit.GRAM, 1.05)
+        assertFalse(catalog.getFood(other)!!.isCorrected)
+        // Changing the food later leaves the logged entry as it was.
+        catalog.saveFood(foodId, null, "Lapte", p.brand, p.per100, MeasureUnit.GRAM, null)
+        val entry = log.observeEntries(day, day).first().single()
+        assertEquals(MeasureUnit.GRAM, entry.quantityUnit)
+        assertEquals(MeasureUnit.MILLILITER, entry.nutritionUnit)
+        assertEquals(206.0, entry.quantity, 0.0)
+        assertEquals(128.0, entry.nutrition.energyKcal!!, 1e-9) // 206 g / 1.03 = 200 ml of 64 kcal per 100 ml
+    }
+
+    @Test
+    fun identicalManualFoodsPerGramAndPerMillilitreStaySeparate() = runTest {
+        val mealId = log.createMeal(MealDraft(MealCategory.LUNCH, null, LocalDate.of(2026, 12, 13), LocalTime.of(13, 0)))
+        val draft = FoodEntryDraft("Soup", facts, 100.0, mealId)
+        log.logFood(draft)
+        log.logFood(draft.copy(quantityUnit = MeasureUnit.MILLILITER, nutritionUnit = MeasureUnit.MILLILITER))
+        assertEquals(2, catalog.searchLocal("soup").size)
     }
 
     @Test
     fun savedFoodsAreListedMostRecentFirstAndMatchBrand() = runTest {
         val a = product("1", "Iaurt", ro = true)
         val b = product("2", "Lapte", ro = true).copy(brand = "Zuzu")
-        catalog.saveFood(null, a, a.name, a.brand, a.per100g)
-        catalog.saveFood(null, b, b.name, b.brand, b.per100g)
+        catalog.saveFood(null, a, a.name, a.brand, a.per100, MeasureUnit.GRAM, null)
+        catalog.saveFood(null, b, b.name, b.brand, b.per100, MeasureUnit.GRAM, null)
         assertEquals(listOf("Lapte", "Iaurt"), catalog.searchLocal("").map { it.name })
         assertEquals(listOf("Lapte"), catalog.searchLocal("ZUZU").map { it.name })
         assertNull(catalog.getFoodByBarcode("999"))

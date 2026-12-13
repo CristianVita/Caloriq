@@ -11,7 +11,9 @@ import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.database.CaloriqDatabase
 import com.caloriq.app.core.database.MIGRATION_1_2
 import com.caloriq.app.core.database.MIGRATION_2_3
+import com.caloriq.app.core.database.MIGRATION_3_4
 import com.caloriq.app.core.model.MealCategory
+import com.caloriq.app.core.model.MeasureUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -35,7 +37,7 @@ class MigrationTest {
         createV1Database()
 
         val db = Room.databaseBuilder(context, CaloriqDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
         try {
             val repository = FoodLogRepository(db)
@@ -58,9 +60,9 @@ class MigrationTest {
             assertEquals(setOf("Oats", "Eggs", "Apple", "Banana", "Gel"), entries.map { it.foodName }.toSet())
             val eggs = entries.first { it.foodName == "Eggs" }
             assertEquals(meals[1].id, eggs.mealId)
-            assertEquals(150.0, eggs.quantityGrams, 0.0)
-            assertEquals(143.0, eggs.per100g.energyKcal!!, 0.0)
-            assertNull(eggs.per100g.fiber)
+            assertEquals(150.0, eggs.quantity, 0.0)
+            assertEquals(143.0, eggs.per100.energyKcal!!, 0.0)
+            assertNull(eggs.per100.fiber)
             // Foods table untouched and still linked.
             assertEquals(1L, entries.first { it.foodName == "Oats" }.foodId)
         } finally {
@@ -75,7 +77,7 @@ class MigrationTest {
         createV1Database()
 
         val db = Room.databaseBuilder(context, CaloriqDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
         try {
             val oats = db.foodDao().getById(1)!!
@@ -100,6 +102,58 @@ class MigrationTest {
             db.close()
             context.deleteDatabase(dbName)
         }
+    }
+
+    @Test
+    fun migrationTo4KeepsHistoryInGramsAndLeavesImportedUnitsUnknown() = runTest {
+        context.deleteDatabase(dbName)
+        createV3Database()
+
+        val db = Room.databaseBuilder(context, CaloriqDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .build()
+        try {
+            assertEquals(MeasureUnit.GRAM, db.foodDao().getById(1)!!.nutritionUnit) // manual
+            val imported = db.foodDao().getById(2)!!
+            assertNull(imported.nutritionUnit)
+            assertEquals(64.0, imported.energyKcalPer100g!!, 0.0)
+
+            val entries = FoodLogRepository(db)
+                .observeEntries(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 11)).first()
+            assertEquals(5, entries.size)
+            entries.forEach {
+                assertEquals(MeasureUnit.GRAM, it.quantityUnit)
+                assertEquals(MeasureUnit.GRAM, it.nutritionUnit)
+                assertNull(it.densityGPerMl)
+            }
+            assertEquals(214.5, entries.first { it.foodName == "Eggs" }.nutrition.energyKcal!!, 1e-9)
+        } finally {
+            db.close()
+            context.deleteDatabase(dbName)
+        }
+    }
+
+    /** A version 3 file (the released schema), built with the earlier migrations, holding an imported food. */
+    private fun createV3Database() {
+        createV1Database()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        MIGRATION_1_2.migrate(db)
+                        MIGRATION_2_3.migrate(db)
+                        db.execSQL(
+                            "INSERT INTO foods (id, name, energy_kcal_100g, source, barcode, created_at, updated_at) " +
+                                "VALUES (2, 'Lapte', 64, 'OPEN_FOOD_FACTS', '5941355000688', 0, 0)",
+                        )
+                    }
+                })
+                .build(),
+        )
+        helper.writableDatabase.close()
+        helper.close()
     }
 
     private fun createV1Database() {

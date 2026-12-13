@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.caloriq.app.core.data.repository.FoodCatalogRepository
 import com.caloriq.app.core.model.Food
 import com.caloriq.app.core.model.FoodLookupException
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
 import com.caloriq.app.core.network.SearchText
@@ -29,7 +30,8 @@ data class FoodResult(
     val name: String,
     val brand: String?,
     val imageUrl: String?,
-    val per100g: NutritionFacts,
+    val per100: NutritionFacts,
+    val nutritionUnit: MeasureUnit?,
     val barcode: String?,
     val isSaved: Boolean,
     val sellsInRomania: Boolean,
@@ -114,11 +116,11 @@ class FoodSearchViewModel(private val catalog: FoodCatalogRepository) : ViewMode
 }
 
 private fun Food.toResult() = FoodResult(
-    name = name, brand = brand, imageUrl = imageUrl, per100g = per100g, barcode = barcode,
+    name = name, brand = brand, imageUrl = imageUrl, per100 = per100, nutritionUnit = nutritionUnit, barcode = barcode,
     isSaved = true, sellsInRomania = false, foodId = id,
 )
 
 private fun RemoteProduct.toResult() = FoodResult(
-    name = name, brand = brand, imageUrl = imageUrl, per100g = per100g, barcode = barcode,
+    name = name, brand = brand, imageUrl = imageUrl, per100 = per100, nutritionUnit = nutritionUnit, barcode = barcode,
     isSaved = false, sellsInRomania = sellsInRomania, foodId = null,
 )

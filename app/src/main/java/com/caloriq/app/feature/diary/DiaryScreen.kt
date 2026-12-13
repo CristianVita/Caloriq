@@ -50,6 +50,7 @@ import com.caloriq.app.core.model.NutritionTotals
 import com.caloriq.app.core.ui.NutritionFormat
 import com.caloriq.app.core.ui.formatDayLabel
 import com.caloriq.app.core.ui.formatGrams
+import com.caloriq.app.core.ui.formatAmount
 import com.caloriq.app.core.ui.formatKcal
 import com.caloriq.app.core.ui.formatTotal
 import com.caloriq.app.core.ui.mealLabel
@@ -298,7 +299,7 @@ private fun EntryRow(entry: FoodEntry, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(entry.foodName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                stringResource(R.string.entry_subtitle, NutritionFormat.grams(entry.quantityGrams)),
+                formatAmount(entry.quantity, entry.quantityUnit),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

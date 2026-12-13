@@ -14,9 +14,9 @@ data class NutritionFacts(
     val sugars: Double? = null,
     val salt: Double? = null,
 ) {
-    /** Values for [grams] of a food whose facts are given per 100 g. */
-    fun scaledTo(grams: Double): NutritionFacts {
-        val factor = grams / 100.0
+    /** Values for [amount] of a food whose facts are given per 100 of the same unit (g or ml). */
+    fun scaledTo(amount: Double): NutritionFacts {
+        val factor = amount / 100.0
         return NutritionFacts(
             energyKcal = energyKcal?.times(factor),
             protein = protein?.times(factor),

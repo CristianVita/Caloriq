@@ -10,6 +10,7 @@ import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.model.FoodEntryDraft
 import com.caloriq.app.core.model.FoodLookupException
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
 import com.caloriq.app.core.ui.LookupFailure
@@ -86,7 +87,10 @@ class FoodEntryViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
-                form = entry.per100g.toForm(name = entry.foodName, grams = entry.quantityGrams.toInputText()),
+                form = entry.per100.toForm(entry.foodName, entry.nutritionUnit, entry.densityGPerMl).copy(
+                    quantity = entry.quantity.toInputText(),
+                    quantityUnit = entry.quantityUnit.takeIf { unit -> unit != entry.nutritionUnit },
+                ),
                 product = productInfo(entry.foodBrand, food?.imageUrl, entry.source, food?.isCorrected ?: false),
             )
         }
@@ -102,7 +106,7 @@ class FoodEntryViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
-                form = food.per100g.toForm(name = food.name, grams = ""),
+                form = food.per100.toForm(food.name, food.nutritionUnit, food.densityGPerMl),
                 product = productInfo(food.brand, food.imageUrl, food.source, food.isCorrected),
             )
         }
@@ -126,7 +130,7 @@ class FoodEntryViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
-                form = product.per100g.toForm(name = product.name, grams = ""),
+                form = product.per100.toForm(product.name, product.nutritionUnit, density = null),
                 product = productInfo(product.brand, product.imageUrl, FoodSource.OPEN_FOOD_FACTS, false),
             )
         }
@@ -156,14 +160,20 @@ class FoodEntryViewModel(
             val id = route.entryId
             val linkedFoodId = if (id == null && (source != FoodSource.MANUAL || foodId != null)) {
                 // New portion of an imported or library food: store it (once) and keep any correction.
-                catalog.saveFood(foodId, remoteProduct, entry.name, brand, entry.per100g)
+                catalog.saveFood(
+                    foodId, remoteProduct, entry.name, brand, entry.per100,
+                    entry.nutritionUnit, entry.densityGPerMl,
+                )
             } else {
                 foodId
             }
             val draft = FoodEntryDraft(
                 foodName = entry.name,
-                per100g = entry.per100g,
-                quantityGrams = entry.grams,
+                per100 = entry.per100,
+                quantity = entry.quantity,
+                quantityUnit = entry.quantityUnit,
+                nutritionUnit = entry.nutritionUnit,
+                densityGPerMl = entry.densityGPerMl,
                 mealId = mealId,
                 foodId = linkedFoodId,
                 brand = brand,
@@ -195,7 +205,7 @@ class FoodEntryViewModel(
     }
 }
 
-private fun NutritionFacts.toForm(name: String, grams: String) = FoodEntryForm(
+private fun NutritionFacts.toForm(name: String, unit: MeasureUnit?, density: Double?) = FoodEntryForm(
     name = name,
     energyKcal = energyKcal.toInputText(),
     protein = protein.toInputText(),
@@ -205,5 +215,6 @@ private fun NutritionFacts.toForm(name: String, grams: String) = FoodEntryForm(
     saturatedFat = saturatedFat.toInputText(),
     sugars = sugars.toInputText(),
     salt = salt.toInputText(),
-    grams = grams,
+    nutritionUnit = unit,
+    density = density.toInputText(),
 )

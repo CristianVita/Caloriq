@@ -6,6 +6,7 @@ import com.caloriq.app.core.database.entity.FoodEntity
 import com.caloriq.app.core.model.Food
 import com.caloriq.app.core.model.FoodLookupException
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
 import com.caloriq.app.core.network.FoodDatabaseApi
@@ -105,18 +106,25 @@ class FoodCatalogRepository(
         product: RemoteProduct?,
         name: String,
         brand: String?,
-        per100g: NutritionFacts,
+        per100: NutritionFacts,
+        unit: MeasureUnit,
+        density: Double?,
     ): Long = database.withTransaction {
         val now = clock.instant()
         val existing = foodId?.let { foodDao.getById(it) } ?: product?.let { foodDao.getByBarcode(it.barcode) }
         if (existing != null) {
-            val changed = existing.name != name || existing.toModel().per100g != per100g
+            // Filling in a previously unknown unit or density is not a correction.
+            val changed = existing.name != name || existing.toModel().per100 != per100 ||
+                (existing.nutritionUnit != null && existing.nutritionUnit != unit) ||
+                (existing.densityGPerMl != null && existing.densityGPerMl != density)
             foodDao.update(
-                existing.withFacts(per100g).copy(
+                existing.withFacts(per100).copy(
+                    nutritionUnit = unit,
+                    densityGPerMl = density,
                     name = name,
                     isCorrected = existing.isCorrected || (changed && existing.source != FoodSource.MANUAL),
                     lastUsedAt = now,
-                    updatedAt = if (changed) now else existing.updatedAt,
+                    updatedAt = if (changed || existing.nutritionUnit != unit || existing.densityGPerMl != density) now else existing.updatedAt,
                 ),
             )
             return@withTransaction existing.id
@@ -131,15 +139,18 @@ class FoodCatalogRepository(
                 carbsPer100g = null,
                 fatPer100g = null,
                 fiberPer100g = null,
+                nutritionUnit = unit,
+                densityGPerMl = density,
                 source = FoodSource.OPEN_FOOD_FACTS,
                 externalId = product.barcode,
                 barcode = product.barcode,
                 imageUrl = product.imageUrl,
-                isCorrected = name != product.name || per100g != product.per100g,
+                isCorrected = name != product.name || per100 != product.per100 ||
+                    (product.nutritionUnit != null && product.nutritionUnit != unit),
                 lastUsedAt = now,
                 createdAt = now,
                 updatedAt = now,
-            ).withFacts(per100g),
+            ).withFacts(per100),
         )
     }
 
@@ -190,7 +201,7 @@ internal fun FoodEntity.toModel() = Food(
     id = id,
     name = name,
     brand = brand,
-    per100g = NutritionFacts(
+    per100 = NutritionFacts(
         energyKcal = energyKcalPer100g,
         protein = proteinPer100g,
         carbs = carbsPer100g,
@@ -204,4 +215,6 @@ internal fun FoodEntity.toModel() = Food(
     barcode = barcode,
     imageUrl = imageUrl,
     isCorrected = isCorrected,
+    nutritionUnit = nutritionUnit,
+    densityGPerMl = densityGPerMl,
 )

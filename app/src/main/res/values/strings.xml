@@ -46,10 +46,12 @@
     <string name="unit_g">g</string>
     <string name="value_kcal">%1$s kcal</string>
     <string name="value_g">%1$s g</string>
+    <string name="value_ml">%1$s ml</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_g_per_ml">g/ml</string>
     <string name="value_unknown">—</string>
     <string name="value_at_least">≥ %1$s</string>
     <string name="totals_incomplete">≥ means some foods have unknown values for that nutrient.</string>
-    <string name="entry_subtitle">%1$s g</string>
     <string name="macro_fiber">Fiber</string>
 
     <string name="entry_title_new">Log food</string>
@@ -62,22 +64,28 @@
     <string name="entry_ok">OK</string>
     <string name="entry_save">Save</string>
     <string name="entry_food_name">Food name</string>
-    <string name="entry_section_per_100g">Nutrition per 100 g</string>
+    <string name="entry_section_per_100">Nutrition declaration</string>
     <string name="entry_energy">Calories</string>
     <string name="entry_protein">Protein</string>
     <string name="entry_carbs">Carbohydrates</string>
     <string name="entry_fat">Fat</string>
     <string name="entry_fiber_optional">Fiber (optional)</string>
     <string name="entry_section_portion">Portion</string>
-    <string name="entry_quantity">Weight on scale</string>
+    <string name="entry_quantity">Amount consumed</string>
+    <string name="entry_density">Density, g/ml (optional)</string>
+    <string name="entry_density_hint">Only needed to log millilitres of a per-100 g food, or grams of a per-100 ml food.</string>
+    <string name="entry_per_100g">Per 100 g</string>
+    <string name="entry_per_100ml">Per 100 ml</string>
+    <string name="entry_unit_missing">Check the package: are these values per 100 g or per 100 ml?</string>
+    <string name="error_density_needed">Enter the density to convert</string>
     <string name="entry_date">Date</string>
     <string name="entry_time">Time</string>
-    <string name="entry_calculated_for">For %1$s g</string>
-    <string name="entry_calculated_hint">Enter values per 100 g and the weight to see the totals.</string>
+    <string name="entry_calculated_for">For %1$s</string>
+    <string name="entry_calculated_hint">Enter the nutrition values and the amount to see the totals.</string>
     <string name="error_required">Required</string>
     <string name="error_invalid_number">Enter a valid number</string>
     <string name="error_out_of_range">Value out of range</string>
-    <string name="error_macros_exceed">Protein, carbs and fat exceed 100 g per 100 g</string>
+    <string name="error_macros_exceed">Protein, carbs and fat add up to more than 100 g or 100 ml can contain</string>
 
     <string name="progress_title">Progress</string>
     <string name="progress_empty_title">Track your journey</string>
@@ -112,6 +120,8 @@
     <string name="search_too_short">Type at least 3 characters to search online.</string>
     <string name="search_no_online_results">No online results. You can create the food manually.</string>
     <string name="search_kcal_per_100g">%1$s per 100 g</string>
+    <string name="search_kcal_per_100ml">%1$s per 100 ml</string>
+    <string name="search_kcal_per_100_unknown">%1$s per 100 g or ml</string>
     <string name="search_attribution">Product data and photos from Open Food Facts (openfoodfacts.org), available under the ODbL licence; photos under CC BY-SA. Data may be incomplete or wrong, so check it against the package.</string>
     <string name="lookup_offline">No internet connection. Saved foods are still available.</string>
     <string name="lookup_rate_limited">Too many searches. Wait a minute and try again.</string>
@@ -120,6 +130,6 @@
     <string name="entry_saturated_fat">Saturated fat</string>
     <string name="entry_sugars">Sugars</string>
     <string name="entry_salt">Salt</string>
-    <string name="entry_source_off">Source: Open Food Facts, per 100 g or 100 ml. Missing values can be filled in.</string>
+    <string name="entry_source_off">Source: Open Food Facts. Missing values can be filled in.</string>
     <string name="entry_source_off_corrected">Source: Open Food Facts, corrected by you.</string>
 </resources>

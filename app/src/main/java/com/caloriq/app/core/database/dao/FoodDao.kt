@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.caloriq.app.core.database.entity.FoodEntity
+import com.caloriq.app.core.model.MeasureUnit
 
 @Dao
 interface FoodDao {
@@ -32,6 +33,7 @@ interface FoodDao {
           AND name = :name COLLATE NOCASE
           AND energy_kcal_100g IS :energyKcal AND protein_g_100g IS :protein
           AND carbs_g_100g IS :carbs AND fat_g_100g IS :fat AND fiber_g_100g IS :fiber
+          AND nutrition_unit IS :unit AND density_g_per_ml IS :density
         LIMIT 1
         """,
     )
@@ -42,5 +44,7 @@ interface FoodDao {
         carbs: Double?,
         fat: Double?,
         fiber: Double?,
+        unit: MeasureUnit,
+        density: Double?,
     ): FoodEntity?
 }

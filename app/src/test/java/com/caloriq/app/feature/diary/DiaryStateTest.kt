@@ -22,8 +22,8 @@ class DiaryStateTest {
     private val emptyDinner = meal(4, MealCategory.DINNER, 20)
 
     private fun entry(id: Long, mealId: Long, kcalPer100g: Double, grams: Double) = FoodEntry(
-        id = id, foodId = null, mealId = mealId, foodName = "Food $id", quantityGrams = grams,
-        per100g = NutritionFacts(kcalPer100g, 1.0, 1.0, 1.0, null), source = FoodSource.MANUAL,
+        id = id, foodId = null, mealId = mealId, foodName = "Food $id", quantity = grams,
+        per100 = NutritionFacts(kcalPer100g, 1.0, 1.0, 1.0, null), source = FoodSource.MANUAL,
     )
 
     @Test
