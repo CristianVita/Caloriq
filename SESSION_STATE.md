@@ -8,7 +8,7 @@ _Last updated: 2026-12-13_
 - The bottom bar issue is fixed, verified and committed. No known issues from 2c remain.
 
 ## Git
-- Branch `main`, no remote. Last feature commit: `967ac8b Add distinct gram and millilitre units (Room schema v4)`.
+- Branch `main`, no remote. Last code commit: `6c6c6c9 Fix form clipping above the keyboard next to the bottom bar`.
 - No uncommitted changes.
 
 ## Latest change (bottom bar)
