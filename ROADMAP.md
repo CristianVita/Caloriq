@@ -55,7 +55,7 @@ migration tests (first needed with schema v2).
 
 ### Known issues to fix (from 2c)
 - [x] Distinct grams and millilitres: nutrition per 100 g or 100 ml, conversion only with a known density (g/ml), unknown basis asked from the user; Room schema v4 with migration 3→4
-- [ ] Fix the bottom navigation bar overlapping the content of the product / food entry screen
+- [x] Fix the bottom navigation bar space clipping the product / food entry screen with the keyboard open
 
 ### Milestone 2b: Remaining
 - [ ] Move foods between meals
