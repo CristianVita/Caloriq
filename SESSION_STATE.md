@@ -16,7 +16,7 @@ _Last updated: 2026-12-29_
 - Checked: unit 46 and instrumented tests pass, lint and release build OK, search/log/rescan on emulator. Installed on the phone 2026-12-29.
 
 ## Git
-- Branch `main`, no remote. Last commit: `be466eb Update session state after bottom bar commit`.
+- Branch `main`, no remote. Last commit: `f991ab2` (barcode, basic foods, photo estimate), plus this state update.
 - Committed 2026-12-29: barcode scanning, form feedback, basic foods, photo estimate.
 
 ## Latest change (barcode scanning)
