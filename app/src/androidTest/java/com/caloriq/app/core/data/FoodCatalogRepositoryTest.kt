@@ -68,7 +68,7 @@ class FoodCatalogRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, CaloriqDatabase::class.java).build()
         api = FakeApi()
-        catalog = FoodCatalogRepository(db, api)
+        catalog = FoodCatalogRepository(db, api, GenericFoodCatalog { "1\tCeafă de porc\tPork neck\t259\t25.6\t0\t16.6\t0\t\t\t\tPork" })
         log = FoodLogRepository(db)
     }
 
@@ -218,6 +218,18 @@ class FoodCatalogRepositoryTest {
     }
 
     @Test
+    fun manualFoodWithBarcodeIsFoundByTheNextScan() = runTest {
+        val id = catalog.saveManualFood("0036000291452", "Cereal", facts, MeasureUnit.GRAM, null)
+        assertEquals(id, catalog.getFoodByBarcode("0036000291452")!!.id)
+        assertEquals(id, catalog.getFoodByBarcode("036000291452")!!.id)
+        assertEquals(FoodSource.MANUAL, catalog.getFood(id)!!.source)
+        // Saving the same barcode again updates the food instead of adding one.
+        assertEquals(id, catalog.saveManualFood("0036000291452", "Cereals", facts, MeasureUnit.GRAM, null))
+        assertEquals("Cereals", catalog.searchLocal("").single().name)
+        assertFalse(catalog.getFood(id)!!.isCorrected)
+    }
+
+    @Test
     fun savedFoodsAreListedMostRecentFirstAndMatchBrand() = runTest {
         val a = product("1", "Iaurt", ro = true)
         val b = product("2", "Lapte", ro = true).copy(brand = "Zuzu")
@@ -226,5 +238,28 @@ class FoodCatalogRepositoryTest {
         assertEquals(listOf("Lapte", "Iaurt"), catalog.searchLocal("").map { it.name })
         assertEquals(listOf("Lapte"), catalog.searchLocal("ZUZU").map { it.name })
         assertNull(catalog.getFoodByBarcode("999"))
+    }
+
+    @Test
+    fun photoEstimateIsLoggedWithoutBecomingASavedFood() = runTest {
+        val meal = log.createMeal(MealDraft(MealCategory.LUNCH, null, LocalDate.of(2026, 12, 29), LocalTime.NOON))
+        val id = log.logFood(
+            FoodEntryDraft("Ceafa", facts, 180.0, meal, source = FoodSource.AI_ESTIMATE),
+        )
+        val entry = log.getEntry(id)!!
+        assertEquals(FoodSource.AI_ESTIMATE, entry.source)
+        assertNull(entry.foodId)
+        assertTrue(catalog.searchLocal("").isEmpty())
+    }
+
+    @Test
+    fun basicFoodIsSavedOnce() = runTest {
+        val basic = catalog.searchGeneric("ceafa").single()
+        val id = catalog.saveFood(null, null, basic.nameRo, null, basic.per100, MeasureUnit.GRAM, null, basic)
+        assertEquals(id, catalog.saveFood(null, null, basic.nameRo, null, basic.per100, MeasureUnit.GRAM, null, basic))
+        val saved = catalog.getFoodByExternalId(basic.id)!!
+        assertEquals(FoodSource.USDA, saved.source)
+        assertFalse(saved.isCorrected)
+        assertEquals(1, catalog.searchLocal("").size)
     }
 }

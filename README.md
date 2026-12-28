@@ -8,6 +8,22 @@ for any core feature. Your data lives in a local database on the device.
 > food logging in the Diary. Features are built and tested one at a time; see
 > [ROADMAP.md](ROADMAP.md).
 
+The optional barcode scanner needs the camera permission. Images are analysed
+on the device (bundled ML Kit model, usage reporting removed in the manifest);
+only the barcode number is sent to Open Food Facts, and only for foods not
+already saved.
+
+Basic foods (meat, vegetables, dairy and so on) are bundled in
+`app/src/main/assets/generic_foods.tsv`, so they work offline: a hand-picked part
+of USDA FoodData Central "SR Legacy" (public domain) with Romanian and English
+names. Values are per 100 g; carbohydrates exclude fibre, as on EU labels, and
+salt is sodium x 2.5.
+
+"Estimate from a photo" shares one meal photo with the user's own Claude app,
+only on tapping "Send to Claude"; the answer is pasted back, reviewed and saved
+as an estimate. No API key or paid service is involved. The photo is re-encoded
+(no location metadata) and kept in the app cache until the meal is saved.
+
 ## Tech stack
 
 | Area | Choice |

@@ -55,4 +55,6 @@ data class Food(
     /** Null when unknown; the user is asked before logging. */
     val nutritionUnit: MeasureUnit?,
     val densityGPerMl: Double?,
+    /** Identifier in the source database, if any. */
+    val externalId: String? = null,
 )

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.caloriq.app.core.data.repository.FoodCatalogRepository
 import com.caloriq.app.core.model.Food
 import com.caloriq.app.core.model.FoodLookupException
+import com.caloriq.app.core.model.GenericFood
 import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
@@ -37,6 +38,8 @@ data class FoodResult(
     val sellsInRomania: Boolean,
     /** Set for saved foods; online products are opened by [barcode]. */
     val foodId: Long?,
+    /** Set for bundled basic foods. */
+    val genericId: String? = null,
 )
 
 enum class SearchPhase { IDLE, LOADING, DONE, FAILED }
@@ -44,6 +47,7 @@ enum class SearchPhase { IDLE, LOADING, DONE, FAILED }
 data class FoodSearchUiState(
     val query: String = "",
     val saved: List<FoodResult> = emptyList(),
+    val basic: List<FoodResult> = emptyList(),
     val online: List<FoodResult> = emptyList(),
     val phase: SearchPhase = SearchPhase.IDLE,
     val failure: LookupFailure? = null,
@@ -83,8 +87,11 @@ class FoodSearchViewModel(private val catalog: FoodCatalogRepository) : ViewMode
     }
 
     private suspend fun showSaved(text: String) {
-        val saved = catalog.searchLocal(text).map { it.toResult() }
-        _uiState.update { it.copy(saved = saved) }
+        val foods = catalog.searchLocal(text)
+        // A basic food already saved is listed once, under the saved ones.
+        val savedIds = foods.mapNotNull { it.externalId }.toSet()
+        val basic = catalog.searchGeneric(text).filter { it.id !in savedIds }.map { it.toResult() }
+        _uiState.update { it.copy(saved = foods.map { food -> food.toResult() }, basic = basic) }
     }
 
     private suspend fun searchOnline(text: String) {
@@ -118,6 +125,11 @@ class FoodSearchViewModel(private val catalog: FoodCatalogRepository) : ViewMode
 private fun Food.toResult() = FoodResult(
     name = name, brand = brand, imageUrl = imageUrl, per100 = per100, nutritionUnit = nutritionUnit, barcode = barcode,
     isSaved = true, sellsInRomania = false, foodId = id,
+)
+
+private fun GenericFood.toResult() = FoodResult(
+    name = nameRo, brand = nameEn, imageUrl = null, per100 = per100, nutritionUnit = MeasureUnit.GRAM, barcode = null,
+    isSaved = false, sellsInRomania = false, foodId = null, genericId = id,
 )
 
 private fun RemoteProduct.toResult() = FoodResult(

@@ -49,6 +49,12 @@ class CaloriqNavigator internal constructor(
         backStacks.getValue(currentTab.value).add(route)
     }
 
+    /** Swap the screen on top for [route], so that Back skips it. */
+    fun replace(route: NavKey) {
+        val stack = backStacks.getValue(currentTab.value)
+        if (stack.size > 1) stack[stack.lastIndex] = route else stack.add(route)
+    }
+
     fun goBack() {
         val stack = backStacks.getValue(currentTab.value)
         when {

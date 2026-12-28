@@ -30,8 +30,20 @@ data class FoodEntryRoute(
     val mealId: Long? = null,
     val foodId: Long? = null,
     val barcode: String? = null,
+    /** Barcode of a scanned product nobody knows, for a new manual food. */
+    val newBarcode: String? = null,
+    /** A bundled basic food that may not be saved yet. */
+    val genericId: String? = null,
 ) : NavKey
+
+/** Scan the barcode of a food to add to meal [mealId]. */
+@Serializable
+data class BarcodeScanRoute(val mealId: Long) : NavKey
 
 /** Find a food (saved or online) to add to meal [mealId]. */
 @Serializable
 data class FoodSearchRoute(val mealId: Long) : NavKey
+
+/** Estimate the foods of a meal from a photo. */
+@Serializable
+data class PhotoMealRoute(val mealId: Long) : NavKey

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.caloriq.app.core.data.GenericFoodCatalog
 import com.caloriq.app.core.data.preferences.UserPreferencesRepository
 import com.caloriq.app.core.data.repository.FoodCatalogRepository
 import com.caloriq.app.core.data.repository.FoodLogRepository
@@ -40,6 +41,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val foodLogRepository: FoodLogRepository by lazy { FoodLogRepository(database) }
 
     override val foodCatalogRepository: FoodCatalogRepository by lazy {
-        FoodCatalogRepository(database, OpenFoodFactsApi())
+        val generic = GenericFoodCatalog {
+            appContext.assets.open(GenericFoodCatalog.ASSET).bufferedReader().use { it.readText() }
+        }
+        FoodCatalogRepository(database, OpenFoodFactsApi(), generic)
     }
 }

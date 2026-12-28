@@ -35,7 +35,14 @@ class OpenFoodFactsApi : FoodDatabaseApi {
 
     override suspend fun findByBarcode(barcode: String): RemoteProduct? {
         if (!SearchText.isBarcode(barcode)) return null
-        return OpenFoodFactsParser.parseProductResponse(get("$PRODUCT_URL/$barcode.json?fields=$PRODUCT_FIELDS"))
+        val body = try {
+            get("$PRODUCT_URL/$barcode.json?fields=$PRODUCT_FIELDS")
+        } catch (e: FoodLookupException.Server) {
+            // The product endpoint answers 404 for a barcode it does not know.
+            if (e.code == HttpURLConnection.HTTP_NOT_FOUND) return null
+            throw e
+        }
+        return OpenFoodFactsParser.parseProductResponse(body)
     }
 
     private suspend fun get(url: String): String = try {

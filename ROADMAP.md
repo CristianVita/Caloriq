@@ -80,21 +80,28 @@ migration tests (first needed with schema v2).
 - [ ] Log weight entries, trend line, moving average
 - [ ] Progress screen charts (weight, calories, macros over time)
 
+### ✅ Milestone 8a: Basic foods (offline)
+- [x] 159 everyday foods from USDA FoodData Central, searchable in Romanian and English, with per 100 g values
+- [x] Listed in "Add food"; a used one is saved and can be corrected
+- [ ] More foods and Romanian dishes as they turn out to be missing
+
 ## Smart input (optional; core stays offline)
 
-### Milestone 7: Barcode scanning
-- [ ] CameraX and on-device ML Kit barcode scanning
-- [ ] Look up the product in a local cache first, then optionally in Open Food Facts
-- [ ] Save scanned products into the local food database
+### ✅ Milestone 7: Barcode scanning
+- [x] CameraX and bundled on-device ML Kit scanning (EAN-13, EAN-8, UPC-A, UPC-E), automatic, with torch
+- [x] Saved foods first (offline), then Open Food Facts; unknown codes become manual foods that keep the barcode
+- [x] Camera permission, duplicate and misread handling; ML Kit usage reporting disabled
+- [ ] Verify on a physical phone (real packages, focus, torch)
 
 ### Milestone 8: Nutrition label scanning
 - [ ] On-device OCR of nutrition facts tables (ML Kit Text Recognition)
 - [ ] Parsing per 100 g / per serving, with a review-and-correct screen
 
 ### Milestone 9: AI meal recognition from photos
-- [ ] Photograph a meal and get suggested foods and portion estimates
-- [ ] User-supplied API key or on-device model; explicit opt-in, never required
-- [ ] Always reviewed by the user before logging
+- [x] Photo shared with the user's Claude app; pasted answer gives foods and estimated weights
+- [x] Explicit per-photo action, reviewed before logging, labelled as an estimate
+- [x] Verify the round trip with the Claude app on a physical phone (weight accuracy not yet measured)
+- [ ] Try an on-device model on the same photos and compare
 
 ## Reports and data ownership
 

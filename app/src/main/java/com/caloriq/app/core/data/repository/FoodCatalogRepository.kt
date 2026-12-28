@@ -1,11 +1,14 @@
 package com.caloriq.app.core.data.repository
 
 import androidx.room.withTransaction
+import com.caloriq.app.core.data.GenericFoodCatalog
 import com.caloriq.app.core.database.CaloriqDatabase
 import com.caloriq.app.core.database.entity.FoodEntity
+import com.caloriq.app.core.model.Barcodes
 import com.caloriq.app.core.model.Food
 import com.caloriq.app.core.model.FoodLookupException
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.GenericFood
 import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
@@ -24,6 +27,7 @@ import java.time.Instant
 class FoodCatalogRepository(
     private val database: CaloriqDatabase,
     private val api: FoodDatabaseApi,
+    private val generic: GenericFoodCatalog,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private val foodDao = database.foodDao()
@@ -49,7 +53,18 @@ class FoodCatalogRepository(
 
     suspend fun getFood(id: Long): Food? = foodDao.getById(id)?.toModel()
 
-    suspend fun getFoodByBarcode(barcode: String): Food? = foodDao.getByBarcode(barcode)?.toModel()
+    /** Bundled basic foods; works offline. */
+    suspend fun searchGeneric(query: String): List<GenericFood> = generic.search(query)
+
+    suspend fun getGeneric(id: String): GenericFood? = generic.get(id)
+
+    suspend fun getFoodByExternalId(externalId: String): Food? = foodDao.getByExternalId(externalId)?.toModel()
+
+    suspend fun getFoodByBarcode(barcode: String): Food? = findSaved(barcode)?.toModel()
+
+    /** UPC-A codes may be stored with or without the leading zero of their EAN-13 form. */
+    private suspend fun findSaved(barcode: String): FoodEntity? =
+        Barcodes.variants(barcode).firstNotNullOfOrNull { foodDao.getByBarcode(it) }
 
     /**
      * Online search. Products sold in Romania come first, then international
@@ -95,8 +110,8 @@ class FoodCatalogRepository(
 
     /**
      * Saves the food the user is about to log and returns its id (the food's
-     * "last used" time is refreshed). A food is identified by [foodId] or by
-     * the barcode of [product], so a product is never saved twice. If the
+     * "last used" time is refreshed). A food is identified by [foodId], by
+     * the barcode of [product] or by the id of [basic], so it is never saved twice. If the
      * name or values differ from the stored ones, the stored food is
      * corrected (and flagged), so the correction is reused next time; logged
      * history keeps its own snapshot.
@@ -109,9 +124,12 @@ class FoodCatalogRepository(
         per100: NutritionFacts,
         unit: MeasureUnit,
         density: Double?,
+        basic: GenericFood? = null,
     ): Long = database.withTransaction {
         val now = clock.instant()
-        val existing = foodId?.let { foodDao.getById(it) } ?: product?.let { foodDao.getByBarcode(it.barcode) }
+        val existing = foodId?.let { foodDao.getById(it) }
+            ?: product?.let { findSaved(it.barcode) }
+            ?: basic?.let { foodDao.getByExternalId(it.id) }
         if (existing != null) {
             // Filling in a previously unknown unit or density is not a correction.
             val changed = existing.name != name || existing.toModel().per100 != per100 ||
@@ -128,6 +146,26 @@ class FoodCatalogRepository(
                 ),
             )
             return@withTransaction existing.id
+        }
+        if (basic != null) {
+            return@withTransaction foodDao.insert(
+                FoodEntity(
+                    name = name,
+                    energyKcalPer100g = null,
+                    proteinPer100g = null,
+                    carbsPer100g = null,
+                    fatPer100g = null,
+                    fiberPer100g = null,
+                    nutritionUnit = unit,
+                    densityGPerMl = density,
+                    source = FoodSource.USDA,
+                    externalId = basic.id,
+                    isCorrected = per100 != basic.per100,
+                    lastUsedAt = now,
+                    createdAt = now,
+                    updatedAt = now,
+                ).withFacts(per100),
+            )
         }
         requireNotNull(product) { "A new saved food needs an online product" }
         foodDao.insert(
@@ -147,6 +185,40 @@ class FoodCatalogRepository(
                 imageUrl = product.imageUrl,
                 isCorrected = name != product.name || per100 != product.per100 ||
                     (product.nutritionUnit != null && product.nutritionUnit != unit),
+                lastUsedAt = now,
+                createdAt = now,
+                updatedAt = now,
+            ).withFacts(per100),
+        )
+    }
+
+    /**
+     * Saves a food the user typed by hand for a scanned [barcode] and returns
+     * its id, so the next scan finds it. A food already holding the barcode is
+     * updated instead.
+     */
+    suspend fun saveManualFood(
+        barcode: String,
+        name: String,
+        per100: NutritionFacts,
+        unit: MeasureUnit,
+        density: Double?,
+    ): Long = database.withTransaction {
+        val existing = findSaved(barcode)
+        if (existing != null) return@withTransaction saveFood(existing.id, null, name, existing.brand, per100, unit, density)
+        val now = clock.instant()
+        foodDao.insert(
+            FoodEntity(
+                name = name,
+                energyKcalPer100g = null,
+                proteinPer100g = null,
+                carbsPer100g = null,
+                fatPer100g = null,
+                fiberPer100g = null,
+                nutritionUnit = unit,
+                densityGPerMl = density,
+                source = FoodSource.MANUAL,
+                barcode = barcode,
                 lastUsedAt = now,
                 createdAt = now,
                 updatedAt = now,
@@ -217,4 +289,5 @@ internal fun FoodEntity.toModel() = Food(
     isCorrected = isCorrected,
     nutritionUnit = nutritionUnit,
     densityGPerMl = densityGPerMl,
+    externalId = externalId,
 )

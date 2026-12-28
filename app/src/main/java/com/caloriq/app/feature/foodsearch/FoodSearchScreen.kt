@@ -5,18 +5,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,7 +56,10 @@ fun FoodSearchScreen(
     onBack: () -> Unit,
     onOpenFood: (foodId: Long) -> Unit,
     onOpenProduct: (barcode: String) -> Unit,
+    onOpenGeneric: (genericId: String) -> Unit,
     onCreateManual: () -> Unit,
+    onScanBarcode: () -> Unit,
+    onPhotoMeal: () -> Unit,
     viewModel: FoodSearchViewModel = viewModel(factory = FoodSearchViewModel.factory()),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,6 +106,18 @@ fun FoodSearchScreen(
                 )
             }
             item {
+                Button(onClick = onScanBarcode, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                    Spacer(Modifier.width(Spacing.xs))
+                    Text(stringResource(R.string.search_scan_barcode))
+                }
+            }
+            item {
+                OutlinedButton(onClick = onPhotoMeal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.search_photo_meal))
+                }
+            }
+            item {
                 OutlinedButton(onClick = onCreateManual, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.search_create_manual))
                 }
@@ -112,6 +131,13 @@ fun FoodSearchScreen(
                 }
                 items(state.saved, key = { "saved-${it.foodId}" }) { result ->
                     ResultRow(result) { result.foodId?.let(onOpenFood) }
+                }
+            }
+
+            if (state.basic.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.search_basic)) }
+                items(state.basic, key = { "basic-${it.genericId}" }) { result ->
+                    ResultRow(result) { result.genericId?.let(onOpenGeneric) }
                 }
             }
 

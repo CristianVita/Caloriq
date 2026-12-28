@@ -40,6 +40,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.caloriq.app.R
@@ -114,6 +121,15 @@ fun FoodEntryScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             state.product?.let { ProductHeader(it, state.form.name) }
+            state.newBarcode?.let {
+                OutlinedTextField(
+                    value = it,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.entry_barcode)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             FoodEntryFields(state, viewModel)
             CalculatedCard(state.form)
             Button(
@@ -181,35 +197,23 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
             color = if (FormField.UNIT in errors) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    NumberField(stringResource(R.string.entry_energy), form.energyKcal, stringResource(R.string.unit_kcal), errors[FormField.ENERGY]) { v ->
-        viewModel.updateForm(FormField.ENERGY) { it.copy(energyKcal = v) }
+    // Imported products may keep unknown values, so nothing is mandatory there.
+    val coreRequired = state.product.let { it == null || it.source == FoodSource.MANUAL }
+    // Keyed to the imported data, not the typed text, so the note stays while values are added.
+    if (!coreRequired && state.hasNoNutritionValues) {
+        Text(
+            stringResource(R.string.entry_no_nutrition_values),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        NumberField(stringResource(R.string.entry_protein), form.protein, stringResource(R.string.unit_g), errors[FormField.PROTEIN], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.PROTEIN) { it.copy(protein = v) }
-        }
-        NumberField(stringResource(R.string.entry_carbs), form.carbs, stringResource(R.string.unit_g), errors[FormField.CARBS], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.CARBS) { it.copy(carbs = v) }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        NumberField(stringResource(R.string.entry_fat), form.fat, stringResource(R.string.unit_g), errors[FormField.FAT], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.FAT) { it.copy(fat = v) }
-        }
-        NumberField(stringResource(R.string.entry_fiber_optional), form.fiber, stringResource(R.string.unit_g), errors[FormField.FIBER], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.FIBER) { it.copy(fiber = v) }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        NumberField(stringResource(R.string.entry_saturated_fat), form.saturatedFat, stringResource(R.string.unit_g), errors[FormField.SATURATED_FAT], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.SATURATED_FAT) { it.copy(saturatedFat = v) }
-        }
-        NumberField(stringResource(R.string.entry_sugars), form.sugars, stringResource(R.string.unit_g), errors[FormField.SUGARS], Modifier.weight(1f)) { v ->
-            viewModel.updateForm(FormField.SUGARS) { it.copy(sugars = v) }
-        }
-    }
-    NumberField(stringResource(R.string.entry_salt), form.salt, stringResource(R.string.unit_g), errors[FormField.SALT]) { v ->
-        viewModel.updateForm(FormField.SALT) { it.copy(salt = v) }
+    NutritionTable(form, errors, coreRequired, viewModel)
+    if (coreRequired) {
+        Text(
+            stringResource(R.string.entry_required_legend),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     errors[FormField.MACROS]?.let {
         Text(errorText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -221,8 +225,53 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
     NumberField(stringResource(R.string.entry_quantity), form.quantity, consumed?.let { unitSymbol(it) }.orEmpty(), errors[FormField.QUANTITY]) { v ->
         viewModel.updateForm(FormField.QUANTITY) { it.copy(quantity = v) }
     }
+    if (basis != null) DensityConversion(form, basis, errors[FormField.DENSITY], viewModel)
+}
+
+/** Lets the portion be given in the other unit; only then is a density needed. */
+@Composable
+private fun DensityConversion(
+    form: FoodEntryForm,
+    basis: MeasureUnit,
+    error: FieldError?,
+    viewModel: FoodEntryViewModel,
+) {
+    val consumed = form.quantityUnit ?: basis
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    if (!expanded && form.density.isBlank() && consumed == basis && error == null) {
+        TextButton(onClick = { expanded = true }) {
+            Text(
+                stringResource(
+                    if (basis == MeasureUnit.GRAM) R.string.entry_convert_from_ml else R.string.entry_convert_from_g,
+                ),
+            )
+        }
+        return
+    }
+    Text(
+        stringResource(R.string.entry_density_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        TYPICAL_DENSITIES.forEach { (label, density) ->
+            FilterChip(
+                selected = form.validDensity() == density,
+                onClick = {
+                    viewModel.updateForm(FormField.DENSITY) { it.copy(density = density.toInputText()) }
+                },
+                label = { Text(stringResource(label)) },
+            )
+        }
+    }
+    NumberField(stringResource(R.string.entry_density), form.density, stringResource(R.string.unit_g_per_ml), error) { v ->
+        viewModel.updateForm(FormField.DENSITY) { it.copy(density = v) }
+    }
     // The other unit is offered only with a known density (or to show an earlier choice that lacks one).
-    if (basis != null && (form.validDensity() != null || consumed != basis)) {
+    if (form.validDensity() != null || consumed != basis) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             MeasureUnit.entries.forEach { unit ->
                 FilterChip(
@@ -232,19 +281,124 @@ private fun FoodEntryFields(state: FoodEntryUiState, viewModel: FoodEntryViewMod
                             it.copy(quantityUnit = unit.takeIf { chosen -> chosen != basis })
                         }
                     },
-                    label = { Text(unitSymbol(unit)) },
+                    label = { Text(stringResource(R.string.entry_amount_in, unitSymbol(unit))) },
                 )
             }
         }
     }
-    NumberField(stringResource(R.string.entry_density), form.density, stringResource(R.string.unit_g_per_ml), errors[FormField.DENSITY]) { v ->
-        viewModel.updateForm(FormField.DENSITY) { it.copy(density = v) }
+}
+
+/** Approximate values, offered as a starting point. */
+private val TYPICAL_DENSITIES = listOf(
+    R.string.density_water to 1.0,
+    R.string.density_milk to 1.03,
+    R.string.density_oil to 0.92,
+    R.string.density_honey to 1.42,
+)
+
+@Composable
+private fun NutritionTable(
+    form: FoodEntryForm,
+    errors: Map<FormField, FieldError>,
+    coreRequired: Boolean,
+    viewModel: FoodEntryViewModel,
+) {
+    val kcal = stringResource(R.string.unit_kcal)
+    val g = stringResource(R.string.unit_g)
+
+    @Composable
+    fun row(
+        label: Int,
+        value: String,
+        field: FormField,
+        suffix: String = g,
+        indented: Boolean = false,
+        last: Boolean = false,
+        change: FoodEntryForm.(String) -> FoodEntryForm,
+    ) {
+        val name = stringResource(label)
+        val required = coreRequired && field in CORE_FIELDS
+        NutrientRow(if (required) "$name *" else name, value, suffix, errors[field], indented, last) { text ->
+            viewModel.updateForm(field) { it.change(text) }
+        }
     }
-    Text(
-        stringResource(R.string.entry_density_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)) {
+            row(R.string.entry_energy, form.energyKcal, FormField.ENERGY, suffix = kcal) { copy(energyKcal = it) }
+            HorizontalDivider()
+            row(R.string.entry_fat, form.fat, FormField.FAT) { copy(fat = it) }
+            row(R.string.entry_saturated_fat, form.saturatedFat, FormField.SATURATED_FAT, indented = true) {
+                copy(saturatedFat = it)
+            }
+            HorizontalDivider()
+            row(R.string.entry_carbs, form.carbs, FormField.CARBS) { copy(carbs = it) }
+            row(R.string.entry_sugars, form.sugars, FormField.SUGARS, indented = true) { copy(sugars = it) }
+            HorizontalDivider()
+            row(R.string.entry_fiber_optional, form.fiber, FormField.FIBER) { copy(fiber = it) }
+            HorizontalDivider()
+            row(R.string.entry_protein, form.protein, FormField.PROTEIN) { copy(protein = it) }
+            HorizontalDivider()
+            row(R.string.entry_salt, form.salt, FormField.SALT, last = true) { copy(salt = it) }
+        }
+    }
+}
+
+/** Must be filled for a food typed by hand, as checked by `validate(requireCore = true)`. */
+private val CORE_FIELDS = setOf(FormField.ENERGY, FormField.FAT, FormField.CARBS, FormField.PROTEIN)
+
+/** Name on the left, compact value field on the right; the keyboard moves down the rows. */
+@Composable
+private fun NutrientRow(
+    label: String,
+    value: String,
+    suffix: String,
+    error: FieldError?,
+    indented: Boolean,
+    last: Boolean,
+    onValueChange: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = if (indented) Spacing.md else 0.dp),
+        ) {
+            Text(
+                label,
+                style = if (indented) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                color = if (indented) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+            error?.let {
+                Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = { text -> if (text.all { it.isDigit() || it == '.' || it == ',' }) onValueChange(text) },
+            suffix = { Text(suffix) },
+            singleLine = true,
+            isError = error != null,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = if (last) ImeAction.Done else ImeAction.Next,
+            ),
+            modifier = Modifier
+                .width(128.dp)
+                .semantics { contentDescription = label },
+        )
+    }
 }
 
 /** Photo, brand and data source of an imported food, with the required attribution. */
@@ -257,6 +411,20 @@ private fun ProductHeader(product: ProductInfo, name: String) {
         if (product.source == FoodSource.OPEN_FOOD_FACTS) RemoteImage(product.imageUrl, size = 72.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             product.brand?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            if (product.source == FoodSource.AI_ESTIMATE) {
+                Text(
+                    stringResource(R.string.entry_source_ai),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (product.source == FoodSource.USDA) {
+                Text(
+                    stringResource(R.string.entry_source_usda),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (product.source == FoodSource.OPEN_FOOD_FACTS) {
                 Text(
                     stringResource(

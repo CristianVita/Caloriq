@@ -21,6 +21,9 @@ interface FoodDao {
     @Query("SELECT * FROM foods WHERE barcode = :barcode")
     suspend fun getByBarcode(barcode: String): FoodEntity?
 
+    @Query("SELECT * FROM foods WHERE external_id = :externalId LIMIT 1")
+    suspend fun getByExternalId(externalId: String): FoodEntity?
+
     /** All saved foods, most recently used first. The set is small, so it is filtered in memory (diacritics-insensitive). */
     @Query("SELECT * FROM foods ORDER BY COALESCE(last_used_at, updated_at) DESC")
     suspend fun getAll(): List<FoodEntity>

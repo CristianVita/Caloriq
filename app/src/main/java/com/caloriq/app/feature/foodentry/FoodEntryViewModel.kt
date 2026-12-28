@@ -10,6 +10,7 @@ import com.caloriq.app.core.data.repository.FoodLogRepository
 import com.caloriq.app.core.model.FoodEntryDraft
 import com.caloriq.app.core.model.FoodLookupException
 import com.caloriq.app.core.model.FoodSource
+import com.caloriq.app.core.model.GenericFood
 import com.caloriq.app.core.model.MeasureUnit
 import com.caloriq.app.core.model.NutritionFacts
 import com.caloriq.app.core.model.RemoteProduct
@@ -40,6 +41,10 @@ data class FoodEntryUiState(
     /** Saved or deleted: the screen should close. */
     val isFinished: Boolean = false,
     val product: ProductInfo? = null,
+    /** The loaded food or entry came without any nutrition value. */
+    val hasNoNutritionValues: Boolean = false,
+    /** Barcode the new manual food will be saved with. */
+    val newBarcode: String? = null,
     /** The product to log could not be loaded (offline, service error, unknown barcode). */
     val loadFailure: LookupFailure? = null,
 )
@@ -54,11 +59,13 @@ class FoodEntryViewModel(
     private var foodId: Long? = route.foodId
     private var source = FoodSource.MANUAL
     private var remoteProduct: RemoteProduct? = null
+    private var basicFood: GenericFood? = null
 
     private val _uiState = MutableStateFlow(
         FoodEntryUiState(
             isEditing = route.entryId != null,
-            isLoading = route.entryId != null || route.foodId != null || route.barcode != null,
+            isLoading = route.entryId != null || route.foodId != null || route.barcode != null || route.genericId != null,
+            newBarcode = route.newBarcode,
         ),
     )
     val uiState: StateFlow<FoodEntryUiState> = _uiState.asStateFlow()
@@ -69,6 +76,7 @@ class FoodEntryViewModel(
                 route.entryId != null -> loadEntry(route.entryId)
                 route.foodId != null -> loadSavedFood(route.foodId)
                 route.barcode != null -> loadProduct(route.barcode)
+                route.genericId != null -> loadGeneric(route.genericId)
             }
         }
     }
@@ -91,6 +99,7 @@ class FoodEntryViewModel(
                     quantity = entry.quantity.toInputText(),
                     quantityUnit = entry.quantityUnit.takeIf { unit -> unit != entry.nutritionUnit },
                 ),
+                hasNoNutritionValues = entry.per100.isEmpty(),
                 product = productInfo(entry.foodBrand, food?.imageUrl, entry.source, food?.isCorrected ?: false),
             )
         }
@@ -103,10 +112,13 @@ class FoodEntryViewModel(
             return
         }
         source = food.source
+        // Saving must update this food, however the screen was reached.
+        foodId = food.id
         _uiState.update {
             it.copy(
                 isLoading = false,
                 form = food.per100.toForm(food.name, food.nutritionUnit, food.densityGPerMl),
+                hasNoNutritionValues = food.per100.isEmpty(),
                 product = productInfo(food.brand, food.imageUrl, food.source, food.isCorrected),
             )
         }
@@ -131,7 +143,27 @@ class FoodEntryViewModel(
             it.copy(
                 isLoading = false,
                 form = product.per100.toForm(product.name, product.nutritionUnit, density = null),
+                hasNoNutritionValues = product.per100.isEmpty(),
                 product = productInfo(product.brand, product.imageUrl, FoodSource.OPEN_FOOD_FACTS, false),
+            )
+        }
+    }
+
+    /** A bundled basic food. A saved copy wins, as for online products. */
+    private suspend fun loadGeneric(id: String) {
+        catalog.getFoodByExternalId(id)?.let { return loadSavedFood(it.id) }
+        val food = catalog.getGeneric(id)
+        if (food == null) {
+            _uiState.update { it.copy(isLoading = false, loadFailure = LookupFailure.NOT_FOUND) }
+            return
+        }
+        basicFood = food
+        source = FoodSource.USDA
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                form = food.per100.toForm(food.nameRo, MeasureUnit.GRAM, density = null),
+                product = productInfo(null, null, FoodSource.USDA, false),
             )
         }
     }
@@ -158,11 +190,14 @@ class FoodEntryViewModel(
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val id = route.entryId
-            val linkedFoodId = if (id == null && (source != FoodSource.MANUAL || foodId != null)) {
+            val newBarcode = route.newBarcode
+            val linkedFoodId = if (newBarcode != null) {
+                catalog.saveManualFood(newBarcode, entry.name, entry.per100, entry.nutritionUnit, entry.densityGPerMl)
+            } else if (id == null && (source != FoodSource.MANUAL || foodId != null)) {
                 // New portion of an imported or library food: store it (once) and keep any correction.
                 catalog.saveFood(
                     foodId, remoteProduct, entry.name, brand, entry.per100,
-                    entry.nutritionUnit, entry.densityGPerMl,
+                    entry.nutritionUnit, entry.densityGPerMl, basicFood,
                 )
             } else {
                 foodId
@@ -204,6 +239,9 @@ class FoodEntryViewModel(
         }
     }
 }
+
+private fun NutritionFacts.isEmpty() =
+    listOf(energyKcal, protein, carbs, fat, fiber, saturatedFat, sugars, salt).all { it == null }
 
 private fun NutritionFacts.toForm(name: String, unit: MeasureUnit?, density: Double?) = FoodEntryForm(
     name = name,
