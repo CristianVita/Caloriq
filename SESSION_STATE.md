@@ -8,7 +8,8 @@ _Last updated: 2026-12-29_
 ## Latest change (photo estimate)
 - `feature/photomeal`, `core/model/PhotoEstimate.kt` (parses the pasted JSON), FileProvider, `FoodSource.AI_ESTIMATE` (no schema change). Share to `com.anthropic.claude`; prompt also copied to the clipboard.
 - Checked: unit 50 and instrumented 26 pass, lint, release build; on emulator photo, paste, save, camera denial, missing Claude app, bad paste, activity recreation. The phone has the latest build; round trip verified by the user on the phone (photo and prompt arrived, result saved); weight accuracy not measured.
-- Next: collect weighed meal photos; test an on-device model on the same photos and tell the user which is worth it.
+- On-device test (Gemma 4 E2B in AI Edge Gallery, one photo, 21.6 s): missed the pickles, invented items and words, inconsistent values. Not worth integrating.
+- Next: the user picks from `ROADMAP.md`; weight accuracy of the photo estimate still unmeasured.
 
 ## Previous change (basic foods)
 - `assets/generic_foods.tsv` (159 USDA SR Legacy foods, ro + en), `core/data/GenericFoodCatalog.kt`, "Basic foods (USDA)" section in Add food, `FoodEntryRoute.genericId`, `FoodSource.USDA` (no schema change).

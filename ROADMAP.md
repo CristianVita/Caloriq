@@ -101,7 +101,7 @@ migration tests (first needed with schema v2).
 - [x] Photo shared with the user's Claude app; pasted answer gives foods and estimated weights
 - [x] Explicit per-photo action, reviewed before logging, labelled as an estimate
 - [x] Verify the round trip with the Claude app on a physical phone (weight accuracy not yet measured)
-- [ ] Try an on-device model on the same photos and compare
+- [x] Try an on-device model and compare: Gemma 4 E2B on one photo was not usable (missed the pickles, invented items); keep the Claude app
 
 ## Reports and data ownership
 
