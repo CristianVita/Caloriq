@@ -1,20 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
 
-void main() {
-  runApp(const CaloriqApp());
-}
+import 'data/database.dart';
+import 'data/food_catalog_repository.dart';
+import 'data/food_log_repository.dart';
+import 'data/generic_food_catalog.dart';
+import 'data/preferences_repository.dart';
+import 'network/food_database_api.dart';
+import 'ui/app.dart';
+import 'ui/app_scope.dart';
 
-/// Placeholder until the screens are ported; it only proves that the build installs and starts.
-class CaloriqApp extends StatelessWidget {
-  const CaloriqApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Caloriq',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF047857)),
-      darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF047857), brightness: Brightness.dark),
-      home: const Scaffold(body: Center(child: Text('Caloriq'))),
-    );
-  }
+Future<void> main() async {
+  // The splash screen stays until the database and settings are ready,
+  // so the first frame is already in the chosen theme.
+  WidgetsFlutterBinding.ensureInitialized();
+  final database = await CaloriqDatabase.open(p.join(await getDatabasesPath(), CaloriqDatabase.fileName));
+  final preferences = await PreferencesRepository.load();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  runApp(
+    CaloriqApp(
+      services: AppServices(
+        database: database,
+        log: FoodLogRepository(database),
+        catalog: FoodCatalogRepository(
+          database,
+          OpenFoodFactsApi(),
+          GenericFoodCatalog(() => rootBundle.loadString(GenericFoodCatalog.asset)),
+        ),
+        preferences: preferences,
+      ),
+    ),
+  );
 }

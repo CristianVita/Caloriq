@@ -14,6 +14,13 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Splash screen, adaptive launcher icon, edge-to-edge
 - [x] Unit tests for navigation behaviour; debug and release builds compile
 
+## Flutter port (Android and iOS, branch `flutter`)
+- [x] Project, unsigned iOS IPA workflow, pure logic
+- [x] Data layer (Room v4 schema) and database import
+- [x] Screens: Today, Diary, meals, add and edit food, move/copy, goals, Settings; compared with the Kotlin app on the emulator
+- [ ] Barcode scan, photo and description through the Claude app
+- [ ] Move the real data from the phone; try the app on a real iPhone
+
 ## Core
 
 ### ✅ Milestone 1: Room database and manual food logging
