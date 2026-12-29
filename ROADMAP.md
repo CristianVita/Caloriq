@@ -18,7 +18,8 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Project, unsigned iOS IPA workflow, pure logic
 - [x] Data layer (Room v4 schema) and database import
 - [x] Screens: Today, Diary, meals, add and edit food, move/copy, goals, Settings; compared with the Kotlin app on the emulator
-- [ ] Barcode scan, photo and description through the Claude app
+- [x] Barcode scan, photo and description through the Claude app (checked on the emulator)
+- [ ] Try the Claude round trip on a physical phone (Android and iPhone)
 - [ ] Move the real data from the phone; try the app on a real iPhone
 
 ## Core

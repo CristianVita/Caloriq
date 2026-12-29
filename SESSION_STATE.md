@@ -12,6 +12,8 @@ _Last updated: 2026-12-29_
 - Stage 2: `flutter/lib/data/`, `flutter/lib/network/`; sqflite with the Room v4 schema, repositories, basic foods, Open Food Facts, settings, `importKotlinDatabase` (keeps ids; settings from an extra `kotlin_prefs` table). 85 tests pass, analyze clean, debug APK builds. Online search not tried against the real service; no import of the real phone data yet; no UI wiring or file picker.
 - Stage 3: `flutter/lib/ui/` (no state-management package; `AppScope` passes the repositories, one navigator per tab). "Import database" in Settings (`file_selector`). Added `intl`, `flutter_localizations`, `dynamic_color` 1.8.1 (2.x does not compile with this Flutter). Of the add options only Manual exists until stage 4.
 - Checked: 90 tests, analyze, debug APK; on emulator side by side with Kotlin, same test data imported, same figures. Not checked: iPhone, tablet layout, dynamic colour on/off, online search from the UI.
+- Stage 4: scan (`mobile_scanner`, `data/barcode_scan.dart`), photo and description (`image_picker`, `platform/`, `ui/estimate_screen.dart`; photo re-encoded with `image` to drop location). Android opens the Claude app directly (channel `caloriq/platform` in `MainActivity`); iOS uses the share menu (`share_plus`).
+- Checked: 93 tests, analyze; release APK on emulator: scan to Open Food Facts to form, camera photo, "Claude not installed", refused permission. Not checked: the real Claude app, gallery picker, torch, anything on iOS (also UPC-E values from Apple's scanner).
 - Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 

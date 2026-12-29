@@ -31,15 +31,17 @@ String _errorText(FieldError error) => switch (error) {
 
 /// Add a food to meal [mealId], or edit the entry [entryId]. A new entry starts
 /// from a saved food ([foodId]), an online product that is not saved yet
-/// ([barcode]), a basic food ([genericId]) or from nothing (manual food).
+/// ([barcode]), a basic food ([genericId]) or from nothing: a manual food, which
+/// keeps the scanned code [newBarcode] so it is recognised next time.
 class EntryScreen extends StatefulWidget {
-  const EntryScreen({super.key, this.entryId, this.mealId, this.foodId, this.barcode, this.genericId});
+  const EntryScreen({super.key, this.entryId, this.mealId, this.foodId, this.barcode, this.genericId, this.newBarcode});
 
   final int? entryId;
   final int? mealId;
   final int? foodId;
   final String? barcode;
   final String? genericId;
+  final String? newBarcode;
 
   @override
   State<EntryScreen> createState() => _EntryScreenState();
@@ -225,7 +227,16 @@ class _EntryScreenState extends State<EntryScreen> {
 
     final id = widget.entryId;
     // New portion of an imported or library food: store it (once) and keep any correction.
-    final linked = id == null && (_source != FoodSource.manual || _foodId != null)
+    final newBarcode = widget.newBarcode;
+    final linked = newBarcode != null
+        ? await _services.catalog.saveManualFood(
+            barcode: newBarcode,
+            name: entry.name,
+            per100: entry.per100,
+            unit: entry.nutritionUnit,
+            density: entry.densityGPerMl,
+          )
+        : id == null && (_source != FoodSource.manual || _foodId != null)
         ? await _services.catalog.saveFood(
             foodId: _foodId,
             product: _remote,
@@ -288,6 +299,12 @@ class _EntryScreenState extends State<EntryScreen> {
           Text(_loadFailure!, style: TextStyle(color: context.colors.error))
         else if (!_loading) ...[
           if (_product != null) _productHeader(_product!),
+          if (widget.newBarcode != null)
+            TextFormField(
+              initialValue: widget.newBarcode,
+              readOnly: true,
+              decoration: const InputDecoration(labelText: 'Barcode'),
+            ),
           TextField(
             controller: _controller(FormField.name_, _form.name),
             onChanged: (v) => _change([FormField.name_], _form.copyWith(name: v)),

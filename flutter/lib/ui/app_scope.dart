@@ -1,18 +1,30 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/database.dart';
 import '../data/food_catalog_repository.dart';
 import '../data/food_log_repository.dart';
 import '../data/preferences_repository.dart';
+import '../platform/claude_app.dart';
+import '../platform/meal_photo.dart';
 
 /// What every screen works with.
 class AppServices {
-  const AppServices({required this.database, required this.log, required this.catalog, required this.preferences});
+  const AppServices({
+    required this.database,
+    required this.log,
+    required this.catalog,
+    required this.preferences,
+    this.claude = const ClaudeApp(),
+    this.pickPhoto = pickMealPhoto,
+  });
 
   final CaloriqDatabase database;
   final FoodLogRepository log;
   final FoodCatalogRepository catalog;
   final PreferencesRepository preferences;
+  final ClaudeApp claude;
+  final Future<Uint8List?> Function({required bool fromCamera}) pickPhoto;
 }
 
 class AppScope extends InheritedWidget {

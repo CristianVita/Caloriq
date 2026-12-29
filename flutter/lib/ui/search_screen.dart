@@ -9,7 +9,9 @@ import '../network/food_database_api.dart';
 import '../network/search_text.dart';
 import 'app_scope.dart';
 import 'entry_screen.dart';
+import 'estimate_screen.dart';
 import 'format.dart';
+import 'scan_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -128,7 +130,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  void _open(EntryScreen screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -155,13 +157,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
         ),
       ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: () => _open(EntryScreen(mealId: _mealId)),
-          icon: const Icon(Icons.edit_outlined),
-          label: const Text('Manual'),
-        ),
+      Row(
+        children: [
+          _option(Icons.qr_code_scanner, 'Scan', () => _open(ScanScreen(mealId: _mealId))),
+          _option(Icons.chat_bubble_outline, 'Describe', () => _open(EstimateScreen(mealId: _mealId, fromText: true))),
+          _option(Icons.photo_camera_outlined, 'Photo', () => _open(EstimateScreen(mealId: _mealId))),
+          _option(Icons.edit_outlined, 'Manual', () => _open(EntryScreen(mealId: _mealId))),
+        ],
       ),
       if (_saved.isNotEmpty) ...[
         SectionHeader(_query.text.trim().isEmpty ? 'Recent foods' : 'Saved foods'),
@@ -241,6 +243,14 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
   }
+
+  Widget _option(IconData icon, String label, VoidCallback onTap) => Expanded(
+    child: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: Spacing.xs)),
+      child: Column(children: [Icon(icon), Text(label, maxLines: 1)]),
+    ),
+  );
 
   Widget _mealPicker(PendingMeal meal) => Align(
     alignment: Alignment.centerLeft,

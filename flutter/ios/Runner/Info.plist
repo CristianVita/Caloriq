@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Caloriq uses the camera to read barcodes and to photograph meals.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Caloriq reads only the meal photo you choose.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
