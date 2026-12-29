@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:sqflite/sqflite.dart';
+
+/// The local database. The schema is the Kotlin app's Room schema version 4
+/// (same tables, columns, indices and foreign keys), so its data moves over row by row.
+class CaloriqDatabase {
+  CaloriqDatabase._(this.db);
+
+  static const fileName = 'caloriq.db';
+  static const version = 4;
+
+  static Future<CaloriqDatabase> open(String path, {DatabaseFactory? factory}) async {
+    final db = await (factory ?? databaseFactory).openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: version,
+        singleInstance: path != inMemoryDatabasePath,
+        onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: (db, _) async {
+          for (final statement in _schema) {
+            await db.execute(statement);
+          }
+        },
+      ),
+    );
+    return CaloriqDatabase._(db);
+  }
+
+  /// For reads; write through [write] so that watchers are told.
+  final Database db;
+  final _changes = StreamController<void>.broadcast();
+
+  /// Runs [action] in one transaction and then refreshes every [watch].
+  Future<T> write<T>(Future<T> Function(Transaction txn) action) async {
+    final result = await db.transaction(action);
+    _changes.add(null);
+    return result;
+  }
+
+  /// The result of [query] now and again after every write.
+  Stream<T> watch<T>(Future<T> Function() query) => Stream<T>.multi((controller) {
+    Future<void> emit() async {
+      try {
+        controller.add(await query());
+      } catch (error, stack) {
+        controller.addError(error, stack);
+      }
+    }
+
+    final subscription = _changes.stream.listen((_) => emit());
+    controller.onCancel = subscription.cancel;
+    emit();
+  });
+
+  Future<void> close() async {
+    await _changes.close();
+    await db.close();
+  }
+
+  static const _schema = [
+    'CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, brand TEXT, '
+        'energy_kcal_100g REAL, protein_g_100g REAL, carbs_g_100g REAL, fat_g_100g REAL, fiber_g_100g REAL, '
+        'saturated_fat_g_100g REAL, sugars_g_100g REAL, salt_g_100g REAL, nutrition_unit TEXT, density_g_per_ml REAL, '
+        'source TEXT NOT NULL, external_id TEXT, barcode TEXT, image_url TEXT, is_corrected INTEGER NOT NULL DEFAULT 0, '
+        'last_used_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+    'CREATE INDEX index_foods_name ON foods (name)',
+    'CREATE UNIQUE INDEX index_foods_barcode ON foods (barcode)',
+    'CREATE INDEX index_foods_source_external_id ON foods (source, external_id)',
+    'CREATE TABLE meals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, category TEXT NOT NULL, name TEXT, '
+        'date TEXT NOT NULL, time TEXT NOT NULL)',
+    'CREATE INDEX index_meals_date_time ON meals (date, time)',
+    'CREATE TABLE food_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, food_id INTEGER, '
+        'meal_id INTEGER NOT NULL, quantity_g REAL NOT NULL, quantity_unit TEXT NOT NULL DEFAULT \'GRAM\', '
+        'nutrition_unit TEXT NOT NULL DEFAULT \'GRAM\', density_g_per_ml REAL, food_name TEXT NOT NULL, food_brand TEXT, '
+        'energy_kcal_100g REAL, protein_g_100g REAL, carbs_g_100g REAL, fat_g_100g REAL, fiber_g_100g REAL, '
+        'saturated_fat_g_100g REAL, sugars_g_100g REAL, salt_g_100g REAL, source TEXT NOT NULL, '
+        'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+        'FOREIGN KEY(food_id) REFERENCES foods(id) ON UPDATE NO ACTION ON DELETE SET NULL, '
+        'FOREIGN KEY(meal_id) REFERENCES meals(id) ON UPDATE NO ACTION ON DELETE CASCADE)',
+    'CREATE INDEX index_food_entries_food_id ON food_entries (food_id)',
+    'CREATE INDEX index_food_entries_meal_id ON food_entries (meal_id)',
+  ];
+}

@@ -9,6 +9,7 @@ _Last updated: 2026-12-29_
 - Approved plan: 0 empty app + unsigned iOS IPA, 1 pure logic, 2 data (same schema as Room v4, sqflite) + import, 3 UI, 4 camera + Claude share, 5 move the real data + iOS release.
 - Stage 0: `flutter/` (id `com.caloriq.app`, Android label "Caloriq Flutter", minSdk 26), `.github/workflows/ios.yml`. IPA built by GitHub Actions on each push to `flutter`.
 - Stage 1: `flutter/lib/domain/` and `test/domain_test.dart`; 40 tests pass, analyze clean.
+- Stage 2: `flutter/lib/data/`, `flutter/lib/network/`; sqflite with the Room v4 schema, repositories, basic foods, Open Food Facts, settings, `importKotlinDatabase` (keeps ids; settings from an extra `kotlin_prefs` table). 85 tests pass, analyze clean, debug APK builds. Online search not tried against the real service; no import of the real phone data yet; no UI wiring or file picker.
 - Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
