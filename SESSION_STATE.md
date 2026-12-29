@@ -5,6 +5,13 @@ _Last updated: 2026-12-29_
 ## Current state
 - Milestones 0, 1, 2a, 2c, 7 and 8a are committed and pushed. Daily goals (Milestone 3, first part) are committed and pushed.
 
+## Flutter port (branch `flutter`, worktree `C:\dev\Caloriq-flutter`)
+- Approved plan: 0 empty app + unsigned iOS IPA, 1 pure logic, 2 data (same schema as Room v4, sqflite) + import, 3 UI, 4 camera + Claude share, 5 move the real data + iOS release.
+- Stage 0: `flutter/` (id `com.caloriq.app`, Android label "Caloriq Flutter", minSdk 26), `.github/workflows/ios.yml`. IPA built by GitHub Actions on each push to `flutter`.
+- Stage 1: `flutter/lib/domain/` and `test/domain_test.dart`; 40 tests pass, analyze clean.
+- Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
+- UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
+
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)
 - User asked for: not like Eat&Track, more colour and contrast, animations. Rings removed (`DonutChart` deleted).
 - `core/ui/DaySummary.kt` (Today + Diary), coloured collapsible meal cards with tinted shadows, compact top bar, slide/fade transitions.
