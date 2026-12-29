@@ -83,6 +83,17 @@ internal object MealPhoto {
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    /** Opens the Claude app with a text question, also copied as a fallback. False when the app is missing. */
+    fun askClaude(context: Context, prompt: String): Boolean {
+        context.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("prompt", prompt))
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .setPackage(CLAUDE_PACKAGE)
+            .putExtra(Intent.EXTRA_TEXT, prompt)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
     fun clipboardText(context: Context): String =
         context.getSystemService(ClipboardManager::class.java)
             .primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()

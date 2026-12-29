@@ -5,7 +5,21 @@ _Last updated: 2026-12-29_
 ## Current state
 - Milestones 0, 1, 2a, 2c, 7 and 8a are committed and pushed. Daily goals (Milestone 3, first part) are committed and pushed.
 
-## Latest change (daily goals)
+## Latest change (move/copy food, committed)
+- Diary food row menu "Edit meal menu": move or copy to a meal on any day, or to a new meal (source meal's time). `MealTarget`, `FoodLogRepository.moveEntry/copyEntry`, `feature/diary/TransferFoodDialog.kt`. No schema change.
+- Checked: unit tests, instrumented 28 passed (emulator), lint, debug and release build; on emulator copy to tomorrow and move to a new snack. Installed on the phone 2026-12-29.
+
+## Previous change (diary rings, committed)
+- Diary day card: goal ring + macro bars when goals are set, else macro donut; each meal has a macro donut (`core/designsystem/component/DonutChart.kt`, `feature/diary/MacroShares.kt`). No split is shown if a macro is unknown.
+- Checked: unit tests, lint, debug and release build, both states on emulator. Installed on the phone 2026-12-29.
+- UI/UX discussion happens in a separate session; this one is for features.
+
+## Previous change (describe the meal, committed)
+- Add food > "Describe the meal": `PhotoMealRoute(fromText)` reuses `feature/photomeal`; text goes to the Claude app, the pasted JSON is reviewed and saved as `AI_ESTIMATE`. No schema change.
+- Checked: unit tests, lint, debug and release build; on emulator (debug id `com.caloriq.app.debug`): send without Claude app, paste sample answer, save, photo screen. Instrumented tests not run. Debug build installed on the phone 2026-12-29.
+- Goal: less manual entry for varied meals. User chose free options (no paid API). Ideas kept for later: repeat a recent meal, prefill last quantity, offline sentence search.
+
+## Previous change (daily goals)
 - `core/model/{DailyGoals,GoalCalculator}.kt`, `feature/goals`, `feature/today/TodayViewModel.kt`, `GoalsRoute` (from Today and Settings). Targets in DataStore; no schema change.
 - Calculator: Mifflin-St Jeor x activity, lose -500 / gain +300, never below resting energy; protein 1.6 g/kg, fat 30 %, rest carbs. Adults only; body data is not saved.
 - Checked: unit tests (incl. `GoalCalculatorTest`), lint, debug and release build; on emulator calculate, save, log food, over target, invalid value, restart, remove. Instrumented tests not rerun. Installed on the phone 2026-12-29.
@@ -20,7 +34,7 @@ _Last updated: 2026-12-29_
 - Checked: unit 46 and instrumented tests pass, lint and release build OK, search/log/rescan on emulator. Installed on the phone 2026-12-29.
 
 ## Git
-- Branch `main`, remote `origin` = private GitHub repo `CristianVita/Caloriq`. Daily goals committed and pushed 2026-12-29.
+- Branch `main`, remote `origin` = private GitHub repo `CristianVita/Caloriq`. Latest commit: "Add meal description, diary rings and food move/copy" (not pushed). Previous pushed: `b4eb919`.
 
 ## Barcode scanning
 - `feature/barcodescan` (screen, ViewModel, CameraX + ML Kit camera), `core/model/Barcodes.kt` (check digit, UPC-E expansion, UPC-A = 13-digit form), "Scan barcode" button in Add food.
@@ -58,8 +72,8 @@ _Last updated: 2026-12-29_
 ## Open issues / limitations
 - Many OFF products have no reliable basis, so the user must pick 100 g or 100 ml.
 - OFF provides no density; the user types it. Entries logged before v4 stay in grams, including liquids (edit them to correct).
-- Product photos are offline only once seen; no food library screen; a food cannot move to another meal (2b).
+- Product photos are offline only once seen; no food library screen.
 - Implausible OFF values (kcal > 900, > 100 g per 100 g or > 200 g per 100 ml) are treated as unknown.
 
 ## Next step
-- User tries daily goals on the phone. Then the user picks from `ROADMAP.md`. Context reset recommended.
+- User tries the new features on the phone, then decides on push.

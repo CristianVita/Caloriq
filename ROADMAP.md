@@ -22,6 +22,8 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Portion in grams (kitchen scale), nutrition calculated automatically
 - [x] Entry linked to a meal, date and time; default meals seeded (Breakfast, Lunch, Dinner, Snack)
 - [x] Diary: day navigation, entries grouped by meal, meal and day totals
+- [x] Move or copy a food to another meal or day (row menu "Edit meal menu")
+- [x] Diary rings: calories against the goal, macro donut per meal (by energy)
 - [x] Edit and delete entries; data persists across restarts
 - [x] Entries keep a nutrition snapshot, so editing or deleting a food never changes history
 - [x] Unknown values stay `null` (shown as "—"; incomplete totals shown as "≥")
@@ -58,9 +60,9 @@ migration tests (first needed with schema v2).
 - [x] Fix the bottom navigation bar space clipping the product / food entry screen with the keyboard open
 
 ### Milestone 2b: Remaining
-- [ ] Move foods between meals
+- [x] Move foods between meals
 - [ ] Reorderable meal templates
-- [ ] Copy a meal or a whole day; recent and favourite foods
+- [ ] Copy a meal or a whole day (single foods can be copied); recent and favourite foods
 - [ ] Saved recipes and combos built from several foods
 
 ### Milestone 3: Goals and profile
@@ -101,6 +103,8 @@ migration tests (first needed with schema v2).
 ### Milestone 9: AI meal recognition from photos
 - [x] Photo shared with the user's Claude app; pasted answer gives foods and estimated weights
 - [x] Explicit per-photo action, reviewed before logging, labelled as an estimate
+- [x] Same flow from a written or dictated meal description ("Describe the meal")
+- [ ] Verify the description round trip with the Claude app on a physical phone
 - [x] Verify the round trip with the Claude app on a physical phone (weight accuracy not yet measured)
 - [x] Try an on-device model and compare: Gemma 4 E2B on one photo was not usable (missed the pickles, invented items); keep the Claude app
 

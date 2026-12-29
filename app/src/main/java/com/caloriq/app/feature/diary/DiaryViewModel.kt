@@ -7,13 +7,17 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.caloriq.app.core.data.preferences.UserPreferencesRepository
 import com.caloriq.app.core.data.repository.FoodLogRepository
+import com.caloriq.app.core.model.DailyGoals
 import com.caloriq.app.core.model.FoodEntry
 import com.caloriq.app.core.model.Meal
 import com.caloriq.app.core.model.MealDraft
+import com.caloriq.app.core.model.MealTarget
 import com.caloriq.app.core.model.NutritionTotals
 import com.caloriq.app.di.caloriqApplication
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -34,11 +38,13 @@ data class DiaryUiState(
     val isLoading: Boolean = true,
     val sections: List<MealSection> = emptyList(),
     val totals: NutritionTotals = NutritionTotals.of(emptyList()),
+    val goals: DailyGoals? = null,
 )
 
 class DiaryViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val repository: FoodLogRepository,
+    preferences: UserPreferencesRepository,
     clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
@@ -49,8 +55,12 @@ class DiaryViewModel(
     val uiState: StateFlow<DiaryUiState> = selectedEpochDay
         .flatMapLatest { epochDay ->
             val date = LocalDate.ofEpochDay(epochDay)
-            combine(repository.observeMeals(date, date), repository.observeEntries(date, date)) { meals, entries ->
-                buildState(date, meals, entries)
+            combine(
+                repository.observeMeals(date, date),
+                repository.observeEntries(date, date),
+                preferences.userPreferences,
+            ) { meals, entries, prefs ->
+                buildState(date, meals, entries).copy(goals = prefs.goals)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiaryUiState(date = today))
@@ -75,6 +85,16 @@ class DiaryViewModel(
         viewModelScope.launch { repository.deleteMeal(id) }
     }
 
+    fun mealsOn(date: LocalDate): Flow<List<Meal>> = repository.observeMeals(date, date)
+
+    fun moveEntry(id: Long, target: MealTarget) {
+        viewModelScope.launch { repository.moveEntry(id, target) }
+    }
+
+    fun copyEntry(id: Long, target: MealTarget) {
+        viewModelScope.launch { repository.copyEntry(id, target) }
+    }
+
     private fun shiftDays(days: Long) {
         savedStateHandle[KEY_EPOCH_DAY] = selectedEpochDay.value + days
     }
@@ -84,7 +104,8 @@ class DiaryViewModel(
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                DiaryViewModel(createSavedStateHandle(), caloriqApplication().container.foodLogRepository)
+                val container = caloriqApplication().container
+                DiaryViewModel(createSavedStateHandle(), container.foodLogRepository, container.userPreferencesRepository)
             }
         }
     }

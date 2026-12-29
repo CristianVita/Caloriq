@@ -60,6 +60,7 @@ fun FoodSearchScreen(
     onCreateManual: () -> Unit,
     onScanBarcode: () -> Unit,
     onPhotoMeal: () -> Unit,
+    onDescribeMeal: () -> Unit,
     viewModel: FoodSearchViewModel = viewModel(factory = FoodSearchViewModel.factory()),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -110,6 +111,11 @@ fun FoodSearchScreen(
                     Icon(Icons.Default.QrCodeScanner, contentDescription = null)
                     Spacer(Modifier.width(Spacing.xs))
                     Text(stringResource(R.string.search_scan_barcode))
+                }
+            }
+            item {
+                OutlinedButton(onClick = onDescribeMeal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.search_describe_meal))
                 }
             }
             item {

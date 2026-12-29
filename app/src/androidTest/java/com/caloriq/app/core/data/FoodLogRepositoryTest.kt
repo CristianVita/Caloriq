@@ -9,6 +9,7 @@ import com.caloriq.app.core.database.CaloriqDatabase
 import com.caloriq.app.core.model.FoodEntryDraft
 import com.caloriq.app.core.model.MealCategory
 import com.caloriq.app.core.model.MealDraft
+import com.caloriq.app.core.model.MealTarget
 import com.caloriq.app.core.model.NutritionFacts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -52,6 +53,28 @@ class FoodLogRepositoryTest {
             quantity = grams,
             mealId = mealId,
         )
+
+    @Test
+    fun movesEntryToAMealOnAnotherDay() = runTest {
+        val from = meal()
+        val to = meal(MealCategory.LUNCH, day.plusDays(1))
+        val id = repository.logFood(draft(from))
+        repository.moveEntry(id, MealTarget.Existing(to))
+        assertEquals(to, repository.getEntry(id)!!.mealId)
+        assertEquals(0, repository.observeEntries(day, day).first().size)
+    }
+
+    @Test
+    fun copiesEntryIntoANewMealAndKeepsTheOriginal() = runTest {
+        val from = meal()
+        val id = repository.logFood(draft(from))
+        val next = day.plusDays(1)
+        repository.copyEntry(id, MealTarget.New(MealDraft(MealCategory.DINNER, null, next, LocalTime.of(19, 0))))
+        val copy = repository.observeEntries(next, next).first().single()
+        assertEquals("Oats", copy.foodName)
+        assertEquals(40.0, copy.quantity, 0.0)
+        assertEquals(from, repository.getEntry(id)!!.mealId)
+    }
 
     @Test
     fun startsWithNoMeals() = runTest {

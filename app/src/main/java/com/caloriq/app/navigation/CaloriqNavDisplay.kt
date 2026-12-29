@@ -51,6 +51,7 @@ fun CaloriqNavDisplay(
                     onCreateManual = { navigator.navigate(FoodEntryRoute(mealId = route.mealId)) },
                     onScanBarcode = { navigator.navigate(BarcodeScanRoute(route.mealId)) },
                     onPhotoMeal = { navigator.navigate(PhotoMealRoute(route.mealId)) },
+                    onDescribeMeal = { navigator.navigate(PhotoMealRoute(route.mealId, fromText = true)) },
                 )
             }
             entry<BarcodeScanRoute> { route ->
@@ -82,6 +83,7 @@ fun CaloriqNavDisplay(
             entry<PhotoMealRoute> { route ->
                 PhotoMealScreen(
                     mealId = route.mealId,
+                    fromText = route.fromText,
                     onBack = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() },
                     onFinished = {
                         if (navigator.backStack.lastOrNull() == route) {

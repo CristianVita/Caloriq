@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -63,11 +64,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Photo of a meal, analysed in the user's own Claude app; the answer is pasted back and reviewed here. */
+/**
+ * A photo of a meal, or with [fromText] its written description, analysed in the user's
+ * own Claude app; the answer is pasted back and reviewed here.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhotoMealScreen(
     mealId: Long,
+    fromText: Boolean,
     onBack: () -> Unit,
     onFinished: () -> Unit,
     viewModel: PhotoMealViewModel = viewModel(factory = PhotoMealViewModel.factory(mealId)),
@@ -78,6 +83,7 @@ fun PhotoMealScreen(
     // Survives the trip to the camera and to the Claude app.
     var photoVersion by rememberSaveable { mutableIntStateOf(0) }
     var message by rememberSaveable { mutableStateOf<Int?>(null) }
+    var description by rememberSaveable { mutableStateOf("") }
 
     fun use(source: android.net.Uri?) {
         scope.launch {
@@ -119,7 +125,7 @@ fun PhotoMealScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.photo_title)) },
+                title = { Text(stringResource(if (fromText) R.string.describe_title else R.string.photo_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.entry_back))
@@ -138,28 +144,49 @@ fun PhotoMealScreen(
                 .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Text(stringResource(R.string.photo_intro), style = MaterialTheme.typography.bodyMedium)
-            photo?.let {
-                Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(220.dp))
+            if (fromText) {
+                Text(stringResource(R.string.describe_intro), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text(stringResource(R.string.describe_label)) },
+                    placeholder = { Text(stringResource(R.string.describe_example)) },
+                    minLines = 3,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val prompt = stringResource(R.string.describe_prompt, description.trim())
+                Button(
+                    onClick = {
+                        message = if (MealPhoto.askClaude(context, prompt)) null else R.string.photo_no_claude
+                    },
+                    enabled = description.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.photo_send)) }
+            } else {
+                Text(stringResource(R.string.photo_intro), style = MaterialTheme.typography.bodyMedium)
+                photo?.let {
+                    Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(220.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    OutlinedButton(onClick = {
+                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (granted) takePhoto() else permission.launch(Manifest.permission.CAMERA)
+                    }) { Text(stringResource(R.string.photo_take)) }
+                    OutlinedButton(onClick = {
+                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text(stringResource(R.string.photo_pick)) }
+                }
+                val prompt = stringResource(R.string.photo_prompt)
+                Button(
+                    onClick = {
+                        message = if (MealPhoto.shareWithClaude(context, prompt)) null else R.string.photo_no_claude
+                    },
+                    enabled = photo != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.photo_send)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                OutlinedButton(onClick = {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                        PackageManager.PERMISSION_GRANTED
-                    if (granted) takePhoto() else permission.launch(Manifest.permission.CAMERA)
-                }) { Text(stringResource(R.string.photo_take)) }
-                OutlinedButton(onClick = {
-                    gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) { Text(stringResource(R.string.photo_pick)) }
-            }
-            val prompt = stringResource(R.string.photo_prompt)
-            Button(
-                onClick = {
-                    message = if (MealPhoto.shareWithClaude(context, prompt)) null else R.string.photo_no_claude
-                },
-                enabled = photo != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.photo_send)) }
             OutlinedButton(
                 onClick = { viewModel.readAnswer(MealPhoto.clipboardText(context)) },
                 modifier = Modifier.fillMaxWidth(),

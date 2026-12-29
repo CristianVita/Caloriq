@@ -44,9 +44,9 @@ data class BarcodeScanRoute(val mealId: Long) : NavKey
 @Serializable
 data class FoodSearchRoute(val mealId: Long) : NavKey
 
-/** Estimate the foods of a meal from a photo. */
+/** Estimate the foods of a meal from a photo, or from a written description ([fromText]). */
 @Serializable
-data class PhotoMealRoute(val mealId: Long) : NavKey
+data class PhotoMealRoute(val mealId: Long, val fromText: Boolean = false) : NavKey
 
 /** Daily calorie and macro targets. */
 @Serializable

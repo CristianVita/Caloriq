@@ -10,6 +10,7 @@ import com.caloriq.app.core.model.FoodEntryDraft
 import com.caloriq.app.core.model.FoodSource
 import com.caloriq.app.core.model.Meal
 import com.caloriq.app.core.model.MealDraft
+import com.caloriq.app.core.model.MealTarget
 import com.caloriq.app.core.model.NutritionFacts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -62,6 +63,24 @@ class FoodLogRepository(
     }
 
     suspend fun deleteEntry(id: Long) = entryDao.deleteById(id)
+
+    /** Moves the entry, with its nutrition snapshot, to [target]. */
+    suspend fun moveEntry(id: Long, target: MealTarget) = database.withTransaction {
+        val entry = entryDao.getById(id) ?: return@withTransaction
+        entryDao.update(entry.copy(mealId = mealIdOf(target), updatedAt = clock.instant()))
+    }
+
+    /** Adds a copy of the entry to [target]; the original stays where it is. */
+    suspend fun copyEntry(id: Long, target: MealTarget) = database.withTransaction {
+        val entry = entryDao.getById(id) ?: return@withTransaction
+        val now = clock.instant()
+        entryDao.insert(entry.copy(id = 0, mealId = mealIdOf(target), createdAt = now, updatedAt = now))
+    }
+
+    private suspend fun mealIdOf(target: MealTarget): Long = when (target) {
+        is MealTarget.Existing -> target.mealId
+        is MealTarget.New -> createMeal(target.draft)
+    }
 
     /**
      * The saved food for a draft: the given [FoodEntryDraft.foodId] (saved
