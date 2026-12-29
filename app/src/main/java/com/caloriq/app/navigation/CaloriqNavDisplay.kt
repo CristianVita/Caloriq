@@ -1,5 +1,12 @@
 package com.caloriq.app.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -26,12 +33,20 @@ fun CaloriqNavDisplay(
         backStack = navigator.backStack,
         onBack = { navigator.goBack() },
         modifier = modifier,
+        // A short slide with a fade; going back runs the other way.
+        transitionSpec = { slide(forward = true) },
+        popTransitionSpec = { slide(forward = false) },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<TodayRoute> { TodayScreen(onEditGoals = { navigator.navigate(GoalsRoute) }) }
+            entry<TodayRoute> {
+                TodayScreen(
+                    onEditGoals = { navigator.navigate(GoalsRoute) },
+                    onAddFood = { mealId -> navigator.navigate(FoodSearchRoute(mealId)) },
+                )
+            }
             entry<GoalsRoute> { route ->
                 val close = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() }
                 GoalsScreen(onBack = close, onFinished = close)
@@ -44,14 +59,15 @@ fun CaloriqNavDisplay(
             }
             entry<FoodSearchRoute> { route ->
                 FoodSearchScreen(
+                    mealId = route.mealId,
                     onBack = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() },
-                    onOpenFood = { foodId -> navigator.navigate(FoodEntryRoute(mealId = route.mealId, foodId = foodId)) },
-                    onOpenProduct = { barcode -> navigator.navigate(FoodEntryRoute(mealId = route.mealId, barcode = barcode)) },
-                    onOpenGeneric = { id -> navigator.navigate(FoodEntryRoute(mealId = route.mealId, genericId = id)) },
-                    onCreateManual = { navigator.navigate(FoodEntryRoute(mealId = route.mealId)) },
-                    onScanBarcode = { navigator.navigate(BarcodeScanRoute(route.mealId)) },
-                    onPhotoMeal = { navigator.navigate(PhotoMealRoute(route.mealId)) },
-                    onDescribeMeal = { navigator.navigate(PhotoMealRoute(route.mealId, fromText = true)) },
+                    onOpenFood = { meal, foodId -> navigator.navigate(FoodEntryRoute(mealId = meal, foodId = foodId)) },
+                    onOpenProduct = { meal, barcode -> navigator.navigate(FoodEntryRoute(mealId = meal, barcode = barcode)) },
+                    onOpenGeneric = { meal, id -> navigator.navigate(FoodEntryRoute(mealId = meal, genericId = id)) },
+                    onCreateManual = { meal -> navigator.navigate(FoodEntryRoute(mealId = meal)) },
+                    onScanBarcode = { meal -> navigator.navigate(BarcodeScanRoute(meal)) },
+                    onPhotoMeal = { meal -> navigator.navigate(PhotoMealRoute(meal)) },
+                    onDescribeMeal = { meal -> navigator.navigate(PhotoMealRoute(meal, fromText = true)) },
                 )
             }
             entry<BarcodeScanRoute> { route ->
@@ -97,3 +113,11 @@ fun CaloriqNavDisplay(
         },
     )
 }
+
+private fun slide(forward: Boolean): ContentTransform {
+    val direction = if (forward) 1 else -1
+    return (slideInHorizontally(tween(TRANSITION_MS)) { direction * it / 5 } + fadeIn(tween(TRANSITION_MS))) togetherWith
+        (slideOutHorizontally(tween(TRANSITION_MS)) { -direction * it / 5 } + fadeOut(tween(TRANSITION_MS / 2)))
+}
+
+private const val TRANSITION_MS = 280

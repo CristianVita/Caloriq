@@ -12,11 +12,15 @@ import com.caloriq.app.core.model.Meal
 import com.caloriq.app.core.model.MealDraft
 import com.caloriq.app.core.model.MealTarget
 import com.caloriq.app.core.model.NutritionFacts
+import com.caloriq.app.core.model.PendingMeal
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** Single entry point for meals, foods and the food log. */
 class FoodLogRepository(
@@ -51,7 +55,16 @@ class FoodLogRepository(
     suspend fun logFood(draft: FoodEntryDraft): Long = database.withTransaction {
         val now = clock.instant()
         val foodId = findOrCreateFood(draft, now)
-        entryDao.insert(draft.toEntity(foodId = foodId, createdAt = now, updatedAt = now))
+        val mealId = resolveMealId(draft.mealId)
+        entryDao.insert(draft.copy(mealId = mealId).toEntity(foodId = foodId, createdAt = now, updatedAt = now))
+    }
+
+    /** A [PendingMeal] id becomes the latest meal of that category and date, created if missing. */
+    private suspend fun resolveMealId(mealId: Long): Long {
+        val pending = PendingMeal.fromMealId(mealId) ?: return mealId
+        val existing = observeMeals(pending.date, pending.date).first().lastOrNull { it.category == pending.category }
+        return existing?.id
+            ?: createMeal(MealDraft(pending.category, null, pending.date, LocalTime.now().truncatedTo(ChronoUnit.MINUTES)))
     }
 
     /** Updates only this entry's snapshot; the original food row is never changed. */

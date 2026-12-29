@@ -11,7 +11,6 @@
     <string name="today_empty_body">Meals, snacks and your daily calorie balance will appear on this screen.</string>
     <string name="today_calories_eaten">kcal eaten today</string>
     <string name="today_calories_over">kcal over</string>
-    <string name="today_eaten_of">%1$s of %2$s kcal</string>
     <string name="today_macro_goal">of %1$d g</string>
     <string name="value_at_most">≤ %1$s</string>
     <string name="goals_title">Daily goals</string>
@@ -49,7 +48,7 @@
 
     <string name="diary_title">Diary</string>
     <string name="diary_empty_title">No meals on this day</string>
-    <string name="diary_empty_body">Tap Add meal, then add the foods you ate, weighed on your kitchen scale.</string>
+    <string name="diary_empty_body">Tap + to add the foods you ate, weighed on your kitchen scale.</string>
     <string name="diary_add_meal">Add meal</string>
     <string name="diary_add_food">Add food</string>
     <string name="diary_meal_empty">No foods yet</string>
@@ -64,7 +63,6 @@
     <string name="meal_dialog_name">Custom name (optional)</string>
     <string name="diary_previous_day">Previous day</string>
     <string name="diary_next_day">Next day</string>
-    <string name="diary_day_total">Day total</string>
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
     <string name="date_tomorrow">Tomorrow</string>
@@ -103,10 +101,6 @@
     <string name="entry_carbs">Carbohydrates</string>
     <string name="entry_fat">Fat</string>
     <string name="entry_no_nutrition_values">This product has no nutrition values. They are optional: choose 100 g or 100 ml above, enter the amount and save. You can also copy them from the package.</string>
-    <string name="diary_goal">Goal</string>
-    <string name="diary_eaten">Eaten</string>
-    <string name="diary_kcal">kcal</string>
-    <string name="diary_percent">%1$d%%</string>
     <string name="diary_fiber">Fiber: %1$s</string>
     <string name="diary_entry_menu">Edit %1$s</string>
     <string name="diary_entry_menu_title">Edit meal menu</string>
@@ -117,13 +111,11 @@
     <string name="transfer_new_meal">New: %1$s</string>
     <string name="transfer_moved">Food moved</string>
     <string name="transfer_copied">Food copied</string>
-    <string name="search_describe_meal">Describe the meal</string>
     <string name="describe_title">Describe meal</string>
     <string name="describe_intro">Write or dictate what you ate, send it to your Claude app, copy its answer, then paste it here. The text leaves the phone only when you send it.</string>
     <string name="describe_label">What did you eat?</string>
     <string name="describe_example">2 boiled eggs, a slice of bread, a tomato</string>
     <string name="describe_prompt">This is what I ate: %1$s\n\nList each food with its weight in grams and typical values per 100 g, counting oil or sauce used in cooking. Keep any weight I gave exactly; estimate a usual portion for the rest. Reply only with a JSON array, one object per food, with the keys name (in Romanian), grams, kcal_100g, protein_100g, carbs_100g and fat_100g. All values except name are numbers.</string>
-    <string name="search_photo_meal">Estimate from a photo</string>
     <string name="entry_source_ai">Estimated by Claude. Weigh the food to make it accurate.</string>
     <string name="photo_title">Meal photo</string>
     <string name="photo_intro">Send a photo to your Claude app, copy its answer, then paste it here. The photo leaves the phone only when you send it.</string>
@@ -183,13 +175,19 @@
     <string name="settings_privacy_body">Caloriq needs no account, subscription or cloud service.</string>
     <string name="settings_version">Version %1$s</string>
 
+    <string name="add_scan">Scan</string>
+    <string name="add_describe">Describe</string>
+    <string name="add_photo">Photo</string>
+    <string name="add_manual">Manual</string>
+    <string name="search_add_to">%1$s · %2$s</string>
+    <string name="summary_of_goal">%1$s of %2$s kcal</string>
+
     <string name="coming_soon">Coming soon</string>
 
     <!-- Food search (Open Food Facts) -->
     <string name="search_title">Add food</string>
     <string name="search_hint">Name, brand or barcode</string>
     <string name="search_clear">Clear</string>
-    <string name="search_create_manual">Create food manually</string>
     <string name="search_recent">Recent foods</string>
     <string name="search_saved">Saved foods</string>
     <string name="search_online">Open Food Facts</string>
@@ -214,7 +212,6 @@
     <string name="entry_barcode">Barcode</string>
 
     <!-- Barcode scanner -->
-    <string name="search_scan_barcode">Scan barcode</string>
     <string name="scan_title">Scan barcode</string>
     <string name="scan_hint">Point the camera at the barcode on the package.</string>
     <string name="scan_torch_on">Turn torch on</string>

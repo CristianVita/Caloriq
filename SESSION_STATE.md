@@ -5,14 +5,21 @@ _Last updated: 2026-12-29_
 ## Current state
 - Milestones 0, 1, 2a, 2c, 7 and 8a are committed and pushed. Daily goals (Milestone 3, first part) are committed and pushed.
 
-## Latest change (move/copy food, committed)
+## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)
+- User asked for: not like Eat&Track, more colour and contrast, animations. Rings removed (`DonutChart` deleted).
+- `core/ui/DaySummary.kt` (Today + Diary), coloured collapsible meal cards with tinted shadows, compact top bar, slide/fade transitions.
+- "+" uses `core/model/PendingMeal.kt` (negative meal id; `FoodLogRepository.logFood` finds or creates the meal). Add food: meal picker, four icon actions.
+- Checked: unit 59, instrumented 29, lint, debug and release build (needed `-Pksp.incremental=false` once); on emulator "+" logging, light/dark, fold.
+- Not checked: animations by eye, over-goal colours, photo/describe/scan from "+".
+- Idea for the main session: take Nutrily as a reference for the photo and scan flow.
+
+## Previous change (move/copy food, committed)
 - Diary food row menu "Edit meal menu": move or copy to a meal on any day, or to a new meal (source meal's time). `MealTarget`, `FoodLogRepository.moveEntry/copyEntry`, `feature/diary/TransferFoodDialog.kt`. No schema change.
 - Checked: unit tests, instrumented 28 passed (emulator), lint, debug and release build; on emulator copy to tomorrow and move to a new snack. Installed on the phone 2026-12-29.
 
 ## Previous change (diary rings, committed)
 - Diary day card: goal ring + macro bars when goals are set, else macro donut; each meal has a macro donut (`core/designsystem/component/DonutChart.kt`, `feature/diary/MacroShares.kt`). No split is shown if a macro is unknown.
 - Checked: unit tests, lint, debug and release build, both states on emulator. Installed on the phone 2026-12-29.
-- UI/UX discussion happens in a separate session; this one is for features.
 
 ## Previous change (describe the meal, committed)
 - Add food > "Describe the meal": `PhotoMealRoute(fromText)` reuses `feature/photomeal`; text goes to the Claude app, the pasted JSON is reviewed and saved as `AI_ESTIMATE`. No schema change.
@@ -34,7 +41,7 @@ _Last updated: 2026-12-29_
 - Checked: unit 46 and instrumented tests pass, lint and release build OK, search/log/rescan on emulator. Installed on the phone 2026-12-29.
 
 ## Git
-- Branch `main`, remote `origin` = private GitHub repo `CristianVita/Caloriq`. Latest commit: "Add meal description, diary rings and food move/copy" (not pushed). Previous pushed: `b4eb919`.
+- Branch `main`, remote `origin` = public GitHub repo `CristianVita/Caloriq`. Latest commit: "Redesign Today, Diary and Add food" (not pushed). Previous pushed: `a39a097`.
 
 ## Barcode scanning
 - `feature/barcodescan` (screen, ViewModel, CameraX + ML Kit camera), `core/model/Barcodes.kt` (check digit, UPC-E expansion, UPC-A = 13-digit form), "Scan barcode" button in Add food.
@@ -76,4 +83,4 @@ _Last updated: 2026-12-29_
 - Implausible OFF values (kcal > 900, > 100 g per 100 g or > 200 g per 100 ml) are treated as unknown.
 
 ## Next step
-- User tries the new features on the phone, then decides on push.
+- User accepted the design. Flutter port (Android + iOS) approved, on branch `flutter`.

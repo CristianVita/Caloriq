@@ -23,7 +23,8 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Entry linked to a meal, date and time; default meals seeded (Breakfast, Lunch, Dinner, Snack)
 - [x] Diary: day navigation, entries grouped by meal, meal and day totals
 - [x] Move or copy a food to another meal or day (row menu "Edit meal menu")
-- [x] Diary rings: calories against the goal, macro donut per meal (by energy)
+- [x] Day panel (calories and macros against the goal) and colour-coded meal cards with a macro bar; animations
+- [x] "+" on Today and Diary adds food directly; the meal is picked by time of day and can be changed
 - [x] Edit and delete entries; data persists across restarts
 - [x] Entries keep a nutrition snapshot, so editing or deleting a food never changes history
 - [x] Unknown values stay `null` (shown as "—"; incomplete totals shown as "≥")

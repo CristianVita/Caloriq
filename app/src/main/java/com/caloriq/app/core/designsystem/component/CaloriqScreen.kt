@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import com.caloriq.app.core.designsystem.theme.Spacing
 
 /**
- * Standard top-level screen: a collapsing large title and a scrolling list.
+ * Standard top-level screen: a compact title bar and a scrolling list.
  * Every tab uses it so headers, insets and spacing stay identical.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,7 +33,7 @@ fun CaloriqScreen(
     floatingActionButton: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val layoutDirection = LocalLayoutDirection.current
 
     Scaffold(
@@ -43,7 +43,7 @@ fun CaloriqScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = floatingActionButton,
         topBar = {
-            LargeTopAppBar(
+            TopAppBar(
                 title = { Text(title) },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(

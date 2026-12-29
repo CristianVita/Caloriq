@@ -1,17 +1,31 @@
 package com.caloriq.app.feature.foodsearch
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.caloriq.app.core.model.MealCategory
+import com.caloriq.app.core.model.PendingMeal
+import com.caloriq.app.core.ui.categoryLabel
+import com.caloriq.app.core.ui.formatDayLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,13 +34,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -53,17 +65,20 @@ import com.caloriq.app.core.ui.message
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodSearchScreen(
+    mealId: Long,
     onBack: () -> Unit,
-    onOpenFood: (foodId: Long) -> Unit,
-    onOpenProduct: (barcode: String) -> Unit,
-    onOpenGeneric: (genericId: String) -> Unit,
-    onCreateManual: () -> Unit,
-    onScanBarcode: () -> Unit,
-    onPhotoMeal: () -> Unit,
-    onDescribeMeal: () -> Unit,
+    onOpenFood: (mealId: Long, foodId: Long) -> Unit,
+    onOpenProduct: (mealId: Long, barcode: String) -> Unit,
+    onOpenGeneric: (mealId: Long, genericId: String) -> Unit,
+    onCreateManual: (mealId: Long) -> Unit,
+    onScanBarcode: (mealId: Long) -> Unit,
+    onPhotoMeal: (mealId: Long) -> Unit,
+    onDescribeMeal: (mealId: Long) -> Unit,
     viewModel: FoodSearchViewModel = viewModel(factory = FoodSearchViewModel.factory()),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Opened with "+", the meal is only suggested by the time of day and can be changed here.
+    var targetMealId by rememberSaveable { mutableStateOf(mealId) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -88,6 +103,9 @@ fun FoodSearchScreen(
             contentPadding = PaddingValues(horizontal = Spacing.screenHorizontal, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
+            PendingMeal.fromMealId(targetMealId)?.let { pending ->
+                item { MealPicker(pending, onSelect = { targetMealId = it.toMealId() }) }
+            }
             item {
                 OutlinedTextField(
                     value = state.query,
@@ -107,25 +125,11 @@ fun FoodSearchScreen(
                 )
             }
             item {
-                Button(onClick = onScanBarcode, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
-                    Spacer(Modifier.width(Spacing.xs))
-                    Text(stringResource(R.string.search_scan_barcode))
-                }
-            }
-            item {
-                OutlinedButton(onClick = onDescribeMeal, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.search_describe_meal))
-                }
-            }
-            item {
-                OutlinedButton(onClick = onPhotoMeal, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.search_photo_meal))
-                }
-            }
-            item {
-                OutlinedButton(onClick = onCreateManual, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.search_create_manual))
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    AddOption(Icons.Default.QrCodeScanner, R.string.add_scan, Modifier.weight(1f)) { onScanBarcode(targetMealId) }
+                    AddOption(Icons.Outlined.ChatBubbleOutline, R.string.add_describe, Modifier.weight(1f)) { onDescribeMeal(targetMealId) }
+                    AddOption(Icons.Outlined.PhotoCamera, R.string.add_photo, Modifier.weight(1f)) { onPhotoMeal(targetMealId) }
+                    AddOption(Icons.Outlined.Edit, R.string.add_manual, Modifier.weight(1f)) { onCreateManual(targetMealId) }
                 }
             }
 
@@ -136,21 +140,21 @@ fun FoodSearchScreen(
                     )
                 }
                 items(state.saved, key = { "saved-${it.foodId}" }) { result ->
-                    ResultRow(result) { result.foodId?.let(onOpenFood) }
+                    ResultRow(result) { result.foodId?.let { onOpenFood(targetMealId, it) } }
                 }
             }
 
             if (state.basic.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.search_basic)) }
                 items(state.basic, key = { "basic-${it.genericId}" }) { result ->
-                    ResultRow(result) { result.genericId?.let(onOpenGeneric) }
+                    ResultRow(result) { result.genericId?.let { onOpenGeneric(targetMealId, it) } }
                 }
             }
 
             item { SectionHeader(stringResource(R.string.search_online)) }
             item { OnlineStatus(state, onRetry = viewModel::retry) }
             items(state.online, key = { "online-${it.barcode}" }) { result ->
-                ResultRow(result) { result.barcode?.let(onOpenProduct) }
+                ResultRow(result) { result.barcode?.let { onOpenProduct(targetMealId, it) } }
             }
 
             item {
@@ -159,6 +163,35 @@ fun FoodSearchScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = Spacing.md),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddOption(icon: ImageVector, label: Int, modifier: Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(vertical = Spacing.xs)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null)
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MealPicker(meal: PendingMeal, onSelect: (PendingMeal) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text(stringResource(R.string.search_add_to, categoryLabel(meal.category), formatDayLabel(meal.date)))
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            MealCategory.entries.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(categoryLabel(category)) },
+                    onClick = { expanded = false; onSelect(meal.copy(category = category)) },
                 )
             }
         }

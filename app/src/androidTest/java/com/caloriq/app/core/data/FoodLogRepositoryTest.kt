@@ -11,6 +11,7 @@ import com.caloriq.app.core.model.MealCategory
 import com.caloriq.app.core.model.MealDraft
 import com.caloriq.app.core.model.MealTarget
 import com.caloriq.app.core.model.NutritionFacts
+import com.caloriq.app.core.model.PendingMeal
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -74,6 +75,16 @@ class FoodLogRepositoryTest {
         assertEquals("Oats", copy.foodName)
         assertEquals(40.0, copy.quantity, 0.0)
         assertEquals(from, repository.getEntry(id)!!.mealId)
+    }
+
+    @Test
+    fun pendingMealIsCreatedOnceAndReused() = runTest {
+        val pending = PendingMeal(MealCategory.LUNCH, day).toMealId()
+        repository.logFood(draft(pending))
+        repository.logFood(draft(pending, name = "Milk"))
+        val lunch = repository.observeMeals(day, day).first().single()
+        assertEquals(MealCategory.LUNCH, lunch.category)
+        assertEquals(listOf(lunch.id, lunch.id), repository.observeEntries(day, day).first().map { it.mealId })
     }
 
     @Test
