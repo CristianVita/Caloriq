@@ -10,6 +10,7 @@ import com.caloriq.app.feature.barcodescan.BarcodeScanScreen
 import com.caloriq.app.feature.diary.DiaryScreen
 import com.caloriq.app.feature.foodentry.FoodEntryScreen
 import com.caloriq.app.feature.foodsearch.FoodSearchScreen
+import com.caloriq.app.feature.goals.GoalsScreen
 import com.caloriq.app.feature.photomeal.PhotoMealScreen
 import com.caloriq.app.feature.progress.ProgressScreen
 import com.caloriq.app.feature.settings.SettingsScreen
@@ -30,7 +31,11 @@ fun CaloriqNavDisplay(
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<TodayRoute> { TodayScreen() }
+            entry<TodayRoute> { TodayScreen(onEditGoals = { navigator.navigate(GoalsRoute) }) }
+            entry<GoalsRoute> { route ->
+                val close = { if (navigator.backStack.lastOrNull() == route) navigator.goBack() }
+                GoalsScreen(onBack = close, onFinished = close)
+            }
             entry<DiaryRoute> {
                 DiaryScreen(
                     onAddFood = { mealId -> navigator.navigate(FoodSearchRoute(mealId)) },
@@ -86,7 +91,7 @@ fun CaloriqNavDisplay(
                 )
             }
             entry<ProgressRoute> { ProgressScreen() }
-            entry<SettingsRoute> { SettingsScreen() }
+            entry<SettingsRoute> { SettingsScreen(onEditGoals = { navigator.navigate(GoalsRoute) }) }
         },
     )
 }

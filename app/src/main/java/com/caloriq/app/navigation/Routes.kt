@@ -47,3 +47,7 @@ data class FoodSearchRoute(val mealId: Long) : NavKey
 /** Estimate the foods of a meal from a photo. */
 @Serializable
 data class PhotoMealRoute(val mealId: Long) : NavKey
+
+/** Daily calorie and macro targets. */
+@Serializable
+data object GoalsRoute : NavKey

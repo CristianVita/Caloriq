@@ -3,13 +3,16 @@
 _Last updated: 2026-12-29_
 
 ## Current state
-- Milestones 0, 1, 2a, 2c are committed. Milestone 7 (barcode scanning) is implemented and verified on the emulator, committed, first build installed on the user phone (OnePlus 8T).
+- Milestones 0, 1, 2a, 2c, 7 and 8a are committed and pushed. Daily goals (Milestone 3, first part) are committed and pushed.
 
-## Latest change (photo estimate)
-- `feature/photomeal`, `core/model/PhotoEstimate.kt` (parses the pasted JSON), FileProvider, `FoodSource.AI_ESTIMATE` (no schema change). Share to `com.anthropic.claude`; prompt also copied to the clipboard.
-- Checked: unit 50 and instrumented 26 pass, lint, release build; on emulator photo, paste, save, camera denial, missing Claude app, bad paste, activity recreation. The phone has the latest build; round trip verified by the user on the phone (photo and prompt arrived, result saved); weight accuracy not measured.
-- On-device test (Gemma 4 E2B in AI Edge Gallery, one photo, 21.6 s): missed the pickles, invented items and words, inconsistent values. Not worth integrating.
-- Next: the user picks from `ROADMAP.md`; weight accuracy of the photo estimate still unmeasured.
+## Latest change (daily goals)
+- `core/model/{DailyGoals,GoalCalculator}.kt`, `feature/goals`, `feature/today/TodayViewModel.kt`, `GoalsRoute` (from Today and Settings). Targets in DataStore; no schema change.
+- Calculator: Mifflin-St Jeor x activity, lose -500 / gain +300, never below resting energy; protein 1.6 g/kg, fat 30 %, rest carbs. Adults only; body data is not saved.
+- Checked: unit tests (incl. `GoalCalculatorTest`), lint, debug and release build; on emulator calculate, save, log food, over target, invalid value, restart, remove. Instrumented tests not rerun. Installed on the phone 2026-12-29.
+- Not done in Milestone 3: per-weekday targets, imperial units, onboarding.
+
+## Photo estimate
+- `feature/photomeal` shares photo and prompt to the Claude app; the pasted JSON is parsed. Weight accuracy not measured. On-device Gemma was tried and rejected.
 
 ## Previous change (basic foods)
 - `assets/generic_foods.tsv` (159 USDA SR Legacy foods, ro + en), `core/data/GenericFoodCatalog.kt`, "Basic foods (USDA)" section in Add food, `FoodEntryRoute.genericId`, `FoodSource.USDA` (no schema change).
@@ -17,10 +20,9 @@ _Last updated: 2026-12-29_
 - Checked: unit 46 and instrumented tests pass, lint and release build OK, search/log/rescan on emulator. Installed on the phone 2026-12-29.
 
 ## Git
-- Branch `main`, remote `origin` = private GitHub repo `CristianVita/Caloriq`. Last commit: `f991ab2` (barcode, basic foods, photo estimate), plus this state update.
-- Committed 2026-12-29: barcode scanning, form feedback, basic foods, photo estimate.
+- Branch `main`, remote `origin` = private GitHub repo `CristianVita/Caloriq`. Daily goals committed and pushed 2026-12-29.
 
-## Latest change (barcode scanning)
+## Barcode scanning
 - `feature/barcodescan` (screen, ViewModel, CameraX + ML Kit camera), `core/model/Barcodes.kt` (check digit, UPC-E expansion, UPC-A = 13-digit form), "Scan barcode" button in Add food.
 - `FoodEntryRoute.newBarcode` + `FoodCatalogRepository.saveManualFood` keep the barcode of manual foods. No schema change.
 - Fixed: OFF answers HTTP 404 for unknown barcodes, which showed as a service error.
@@ -60,4 +62,4 @@ _Last updated: 2026-12-29_
 - Implausible OFF values (kcal > 900, > 100 g per 100 g or > 200 g per 100 ml) are treated as unknown.
 
 ## Next step
-- User checks scanning on the phone and approves the commit. Then the user picks from `ROADMAP.md`; nothing else started. Context reset recommended.
+- User tries daily goals on the phone. Then the user picks from `ROADMAP.md`. Context reset recommended.

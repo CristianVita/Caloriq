@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -33,12 +34,18 @@ import com.caloriq.app.core.model.ThemeMode
 
 @Composable
 fun SettingsScreen(
+    onEditGoals: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
 
     CaloriqScreen(title = stringResource(R.string.settings_title), modifier = modifier) {
+        item {
+            OutlinedButton(onClick = onEditGoals, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.goals_title))
+            }
+        }
         item { SectionHeader(stringResource(R.string.settings_section_appearance)) }
         item {
             SettingsCard {

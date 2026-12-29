@@ -29,7 +29,7 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Unit tests (calculation, validation, grouping) and Room instrumented tests
 
 Deferred to later milestones: food library screen (browse, edit, delete foods),
-servings, Today summary card with real totals (needs goals),
+servings,
 migration tests (first needed with schema v2).
 
 ### ✅ Milestone 2a: Dynamic meals and snacks
@@ -64,7 +64,8 @@ migration tests (first needed with schema v2).
 - [ ] Saved recipes and combos built from several foods
 
 ### Milestone 3: Goals and profile
-- [ ] Daily calorie and macro targets (manual, or calculated from profile data)
+- [x] Daily calorie and macro targets (manual, or calculated from body data with Mifflin-St Jeor)
+- [x] Today shows calories and macros eaten against the targets
 - [ ] Optional per-weekday targets
 - [ ] Units (metric / imperial) and first-run onboarding
 
