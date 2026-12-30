@@ -15,23 +15,6 @@ import 'widgets.dart';
 /// Kept equal to the version in pubspec.yaml (a test checks it).
 const appVersion = '0.1.0';
 
-class ProgressScreen extends StatelessWidget {
-  const ProgressScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => const CaloriqScreen(
-    title: 'Progress',
-    children: [
-      EmptyState(
-        icon: Icons.monitor_weight_outlined,
-        title: 'Track your journey',
-        body: 'Weight trends and nutrition insights will be charted here.',
-        badge: 'Coming soon',
-      ),
-    ],
-  );
-}
-
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -85,7 +68,8 @@ class SettingsScreen extends StatelessWidget {
         result = await importKotlinDatabase(services.database, file.path, replace: true);
       }
       await services.preferences.importKotlin(result.settings);
-      say('Imported ${result.meals} meals, ${result.entries} foods eaten and ${result.foods} saved foods.');
+      final weights = result.weights > 0 ? ', ${result.weights} weights' : '';
+      say('Imported ${result.meals} meals, ${result.entries} foods eaten, ${result.foods} saved foods$weights.');
     } on ImportException catch (e) {
       say(
         e.reason == ImportFailure.wrongVersion
@@ -141,7 +125,7 @@ class SettingsScreen extends StatelessWidget {
           const SectionHeader('Data'),
           _card(context, [
             Text(
-              'A backup holds your foods, meals and goals. Save it outside the app: deleting the app deletes its '
+              'A backup holds your foods, meals, weights and goals. Save it outside the app: deleting the app deletes its '
               'data. It is not encrypted.',
               style: muted,
             ),

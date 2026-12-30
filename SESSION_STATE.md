@@ -19,6 +19,9 @@ _Last updated: 2026-12-30_
 - iOS test pre-release `v0.1.0-ios-test.2` (IPA from commit 7b7dbad) on GitHub; not yet run on a real iPhone.
 - Backup: Settings > Export backup / Restore backup (`data/backup.dart`, `platform/backup_file.dart`). One database file with all rows and `kotlin_prefs`, restored by the same code as the Kotlin import; not encrypted. Android uses the system "save as" picker, iOS the share menu. 94 tests, analyze, release build; emulator: export, clear app, restore, export again, identical rows. Not yet on the phone or checked on iOS.
 - Next: user tries Claude round trip and scanning on the phone; feedback from the iPhone tester.
+- Weight tracker (Progress tab): `domain/weight.dart`, `data/weight_repository.dart`, `ui/progress_screen.dart` (own chart, no new dependency). Database version 5 adds `weight_entries`; Kotlin v4 files still import, and files without weights leave them alone. Backups include weights.
+- App icon: the Kotlin vectors on Android; iOS PNGs rendered from the same geometry.
+- Checked: 98 tests, analyze, release build; emulator: update over version 4, add weights, chart, export (version 5 with weights), icon. Not yet on the phone, not on iOS.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)

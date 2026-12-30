@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../domain/preferences.dart';
 import 'app_scope.dart';
 import 'diary_screen.dart';
+import 'progress_screen.dart';
 import 'settings_screen.dart';
 import 'theme.dart';
 import 'today_screen.dart';

@@ -6,10 +6,10 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database.dart';
 
-const _tables = ['foods', 'meals', 'food_entries'];
+const _tables = ['foods', 'meals', 'food_entries', 'weight_entries'];
 
 /// Everything the user entered, as one database file that "Restore backup"
-/// reads: every food, meal and entry, and [settings] in the table `kotlin_prefs`.
+/// reads: every food, meal, entry and weight, and [settings] in the table `kotlin_prefs`.
 Future<Uint8List> createBackup(
   CaloriqDatabase database,
   Map<String, String> settings, {
@@ -17,7 +17,7 @@ Future<Uint8List> createBackup(
 }) async {
   // One transaction, so the tables agree with each other.
   final rows = await database.db.transaction(
-    (txn) async => {for (final table in _tables) table: await txn.query(table, orderBy: 'id')},
+    (txn) async => {for (final table in _tables) table: await txn.query(table, orderBy: 'rowid')},
   );
 
   final temp = await Directory.systemTemp.createTemp('caloriq_backup');

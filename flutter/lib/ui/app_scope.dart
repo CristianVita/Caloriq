@@ -5,6 +5,7 @@ import '../data/database.dart';
 import '../data/food_catalog_repository.dart';
 import '../data/food_log_repository.dart';
 import '../data/preferences_repository.dart';
+import '../data/weight_repository.dart';
 import '../platform/backup_file.dart';
 import '../platform/claude_app.dart';
 import '../platform/meal_photo.dart';
@@ -22,6 +23,7 @@ class AppServices {
   });
 
   final CaloriqDatabase database;
+  WeightRepository get weights => WeightRepository(database);
   final FoodLogRepository log;
   final FoodCatalogRepository catalog;
   final PreferencesRepository preferences;

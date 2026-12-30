@@ -23,6 +23,8 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Move the real data from the phone into the Flutter app (day totals match)
 - [ ] Try the app on a real iPhone
 - [x] Backup export and restore (round trip checked on the Android emulator)
+- [x] Weight tracker on the Progress tab: history, changes, chart (Flutter only)
+- [x] Caloriq app icon on Android and iOS
 
 ## Core
 

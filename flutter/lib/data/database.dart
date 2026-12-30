@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:sqflite/sqflite.dart';
 
-/// The local database. The schema is the Kotlin app's Room schema version 4
-/// (same tables, columns, indices and foreign keys), so its data moves over row by row.
+/// The local database. The food diary tables are the Kotlin app's Room schema
+/// version 4 (same tables, columns, indices and foreign keys), so its data moves
+/// over row by row. Version 5 adds the weight diary.
 class CaloriqDatabase {
   CaloriqDatabase._(this.db);
 
   static const fileName = 'caloriq.db';
-  static const version = 4;
+  static const version = 5;
+
+  /// The schema of the Kotlin app; its databases and older backups can be imported.
+  static const kotlinVersion = 4;
 
   static Future<CaloriqDatabase> open(String path, {DatabaseFactory? factory}) async {
     final db = await (factory ?? databaseFactory).openDatabase(
@@ -21,6 +25,10 @@ class CaloriqDatabase {
           for (final statement in _schema) {
             await db.execute(statement);
           }
+          await db.execute(_weightTable);
+        },
+        onUpgrade: (db, oldVersion, _) async {
+          if (oldVersion < 5) await db.execute(_weightTable);
         },
       ),
     );
@@ -57,6 +65,8 @@ class CaloriqDatabase {
     await _changes.close();
     await db.close();
   }
+
+  static const _weightTable = 'CREATE TABLE weight_entries (date TEXT PRIMARY KEY NOT NULL, weight_kg REAL NOT NULL)';
 
   static const _schema = [
     'CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, brand TEXT, '

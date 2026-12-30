@@ -15,11 +15,18 @@ class ImportException implements Exception {
 enum ImportFailure { notACaloriqDatabase, wrongVersion, wouldOverwrite }
 
 class ImportResult {
-  const ImportResult({required this.foods, required this.meals, required this.entries, required this.settings});
+  const ImportResult({
+    required this.foods,
+    required this.meals,
+    required this.entries,
+    required this.weights,
+    required this.settings,
+  });
 
   final int foods;
   final int meals;
   final int entries;
+  final int weights;
 
   /// Settings of the Kotlin app by key, if the file carries them (see PreferencesRepository.importKotlin).
   final Map<String, String> settings;
@@ -27,8 +34,9 @@ class ImportResult {
 
 const _tables = ['foods', 'meals', 'food_entries'];
 
-/// Copies every food, meal and entry of a Kotlin app database (Room version 4)
-/// into [target], keeping the ids. Existing data is replaced only with [replace].
+/// Copies every food, meal and entry of a Kotlin app database (Room version 4),
+/// or of a backup of this app, into [target], keeping the ids. Existing data is
+/// replaced only with [replace]. Weights are touched only if the file has them.
 ///
 /// The Kotlin settings live outside its database; the file made for the move
 /// holds them in an extra table `kotlin_prefs (key TEXT, value TEXT)`.
@@ -54,10 +62,13 @@ Future<ImportResult> importKotlinDatabase(
       final version = await source.getVersion();
       final names = (await source.query('sqlite_master', columns: ['name'])).map((r) => r['name']).toSet();
       if (!names.containsAll(_tables)) throw const ImportException(ImportFailure.notACaloriqDatabase);
-      if (version != CaloriqDatabase.version) throw const ImportException(ImportFailure.wrongVersion);
+      if (version != CaloriqDatabase.version && version != CaloriqDatabase.kotlinVersion) {
+        throw const ImportException(ImportFailure.wrongVersion);
+      }
       for (final table in _tables) {
         rows[table] = await source.query(table, orderBy: 'id');
       }
+      if (names.contains('weight_entries')) rows['weight_entries'] = await source.query('weight_entries');
       if (names.contains('kotlin_prefs')) {
         settings = {for (final r in await source.query('kotlin_prefs')) r['key'] as String: '${r['value']}'};
       }
@@ -66,14 +77,15 @@ Future<ImportResult> importKotlinDatabase(
     }
 
     await target.write((txn) async {
-      for (final table in _tables) {
+      for (final table in rows.keys) {
         final count = Sqflite.firstIntValue(await txn.rawQuery('SELECT COUNT(*) FROM $table'))!;
         if (count > 0 && !replace) throw const ImportException(ImportFailure.wouldOverwrite);
       }
-      for (final table in _tables.reversed) {
+      // Children first, so that nothing is cascaded away unnoticed.
+      for (final table in rows.keys.toList().reversed) {
         await txn.delete(table);
       }
-      for (final table in _tables) {
+      for (final table in rows.keys) {
         for (final row in rows[table]!) {
           await txn.insert(table, row);
         }
@@ -83,6 +95,7 @@ Future<ImportResult> importKotlinDatabase(
       foods: rows['foods']!.length,
       meals: rows['meals']!.length,
       entries: rows['food_entries']!.length,
+      weights: rows['weight_entries']?.length ?? 0,
       settings: settings,
     );
   } finally {
