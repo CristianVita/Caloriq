@@ -1,6 +1,6 @@
 # Session State
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
 
 ## Current state
 - Milestones 0, 1, 2a, 2c, 7 and 8a are committed and pushed. Daily goals (Milestone 3, first part) are committed and pushed.
@@ -15,6 +15,10 @@ _Last updated: 2026-12-29_
 - Stage 4: scan (`mobile_scanner`, `data/barcode_scan.dart`), photo and description (`image_picker`, `platform/`, `ui/estimate_screen.dart`; photo re-encoded with `image` to drop location). Android opens the Claude app directly (channel `caloriq/platform` in `MainActivity`); iOS uses the share menu (`share_plus`).
 - Checked: 93 tests, analyze; release APK on emulator: scan to Open Food Facts to form, camera photo, "Claude not installed", refused permission. Not checked: the real Claude app, gallery picker, torch, anything on iOS (also UPC-E values from Apple's scanner).
 - Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
+- Data move done 2026-12-30: Flutter release build installed on the phone next to the Kotlin debug app; database copy imported, day totals and goals match. The Kotlin app is left as a fallback; the two do not sync, and a new import would replace newer entries.
+- iOS test pre-release `v0.1.0-ios-test.2` (IPA from commit 7b7dbad) on GitHub; not yet run on a real iPhone.
+- No backup or export in the Flutter app yet.
+- Next: user tries Claude round trip and scanning on the phone; feedback from the iPhone tester.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)

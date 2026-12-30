@@ -20,7 +20,9 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Screens: Today, Diary, meals, add and edit food, move/copy, goals, Settings; compared with the Kotlin app on the emulator
 - [x] Barcode scan, photo and description through the Claude app (checked on the emulator)
 - [ ] Try the Claude round trip on a physical phone (Android and iPhone)
-- [ ] Move the real data from the phone; try the app on a real iPhone
+- [x] Move the real data from the phone into the Flutter app (day totals match)
+- [ ] Try the app on a real iPhone
+- [ ] Backup or export of the data
 
 ## Core
 
