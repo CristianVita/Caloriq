@@ -51,6 +51,12 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
     value = _read(_store);
   }
 
+  /// The stored settings as text by key, for a backup; read back by [importKotlin].
+  Map<String, String> export() => {
+    for (final key in [_theme, _dynamicColor, _kcal, _protein, _carbs, _fat])
+      if (_store.get(key) case final value?) key: '$value',
+  };
+
   /// Takes over the settings of the Kotlin app, given as text by key. Unknown keys and unreadable values are ignored.
   Future<void> importKotlin(Map<String, String> settings) async {
     final theme = AppTheme.values.where((t) => t.dbName == settings[_theme]).firstOrNull;

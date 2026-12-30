@@ -1,7 +1,10 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
+import '../data/backup.dart';
 import '../data/kotlin_import.dart';
 import '../domain/preferences.dart';
 import 'app_scope.dart';
@@ -32,7 +35,24 @@ class ProgressScreen extends StatelessWidget {
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  /// Brings over the data of the earlier Android app from a copy of its database.
+  /// Saves everything the user entered to a file of their choice.
+  Future<void> _export(BuildContext button) async {
+    final services = AppScope.of(button);
+    final messenger = ScaffoldMessenger.of(button);
+    final box = button.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    String? message;
+    try {
+      final bytes = await createBackup(services.database, services.preferences.export());
+      final name = 'caloriq-backup-${DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now())}.db';
+      if (await services.backupFile.save(name, bytes, origin: origin)) message = 'Backup saved.';
+    } on PlatformException {
+      message = 'The backup could not be saved.';
+    }
+    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Restores a backup, or brings over a copy of the earlier Android app's database.
   Future<void> _import(BuildContext context) async {
     final services = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -120,8 +140,15 @@ class SettingsScreen extends StatelessWidget {
           ]),
           const SectionHeader('Data'),
           _card(context, [
-            Text('Bring your diary from the earlier Caloriq app, using a copy of its database.', style: muted),
-            OutlinedButton(onPressed: () => _import(context), child: const Text('Import database')),
+            Text(
+              'A backup holds your foods, meals and goals. Save it outside the app: deleting the app deletes its '
+              'data. It is not encrypted.',
+              style: muted,
+            ),
+            Builder(
+              builder: (button) => FilledButton(onPressed: () => _export(button), child: const Text('Export backup')),
+            ),
+            OutlinedButton(onPressed: () => _import(context), child: const Text('Restore backup')),
           ]),
           const SectionHeader('About'),
           _card(context, [

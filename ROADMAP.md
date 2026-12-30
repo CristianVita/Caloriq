@@ -22,7 +22,7 @@ starts. Everything listed under "Core" works offline with no account.
 - [ ] Try the Claude round trip on a physical phone (Android and iPhone)
 - [x] Move the real data from the phone into the Flutter app (day totals match)
 - [ ] Try the app on a real iPhone
-- [ ] Backup or export of the data
+- [x] Backup export and restore (round trip checked on the Android emulator)
 
 ## Core
 

@@ -17,7 +17,7 @@ _Last updated: 2026-12-30_
 - Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
 - Data move done 2026-12-30: Flutter release build installed on the phone next to the Kotlin debug app; database copy imported, day totals and goals match. The Kotlin app is left as a fallback; the two do not sync, and a new import would replace newer entries.
 - iOS test pre-release `v0.1.0-ios-test.2` (IPA from commit 7b7dbad) on GitHub; not yet run on a real iPhone.
-- No backup or export in the Flutter app yet.
+- Backup: Settings > Export backup / Restore backup (`data/backup.dart`, `platform/backup_file.dart`). One database file with all rows and `kotlin_prefs`, restored by the same code as the Kotlin import; not encrypted. Android uses the system "save as" picker, iOS the share menu. 94 tests, analyze, release build; emulator: export, clear app, restore, export again, identical rows. Not yet on the phone or checked on iOS.
 - Next: user tries Claude round trip and scanning on the phone; feedback from the iPhone tester.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 

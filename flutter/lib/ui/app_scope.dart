@@ -5,6 +5,7 @@ import '../data/database.dart';
 import '../data/food_catalog_repository.dart';
 import '../data/food_log_repository.dart';
 import '../data/preferences_repository.dart';
+import '../platform/backup_file.dart';
 import '../platform/claude_app.dart';
 import '../platform/meal_photo.dart';
 
@@ -17,6 +18,7 @@ class AppServices {
     required this.preferences,
     this.claude = const ClaudeApp(),
     this.pickPhoto = pickMealPhoto,
+    this.backupFile = const BackupFile(),
   });
 
   final CaloriqDatabase database;
@@ -24,6 +26,7 @@ class AppServices {
   final FoodCatalogRepository catalog;
   final PreferencesRepository preferences;
   final ClaudeApp claude;
+  final BackupFile backupFile;
   final Future<Uint8List?> Function({required bool fromCamera}) pickPhoto;
 }
 
