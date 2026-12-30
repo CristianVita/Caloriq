@@ -1,4 +1,6 @@
+import 'dates.dart';
 import 'goals.dart';
+import 'meal.dart';
 
 /// User-selected appearance. [system] follows the device setting.
 enum AppTheme {
@@ -13,11 +15,14 @@ enum AppTheme {
 }
 
 class UserPreferences {
-  const UserPreferences({this.theme = AppTheme.system, this.useDynamicColor = false, this.goals});
+  const UserPreferences({this.theme = AppTheme.system, this.useDynamicColor = false, this.goals, this.reminders = const {}});
 
   final AppTheme theme;
   final bool useDynamicColor;
 
   /// Null until the user sets daily targets.
   final DailyGoals? goals;
+
+  /// The meals to be reminded of, and when; empty means no reminders.
+  final Map<MealCategory, LocalTime> reminders;
 }

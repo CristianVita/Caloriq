@@ -11,6 +11,7 @@ import 'app_scope.dart';
 import 'entry_screen.dart';
 import 'estimate_screen.dart';
 import 'format.dart';
+import 'quick_add.dart';
 import 'scan_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -165,6 +166,7 @@ class _SearchScreenState extends State<SearchScreen> {
           _option(Icons.edit_outlined, 'Manual', () => _open(EntryScreen(mealId: _mealId))),
         ],
       ),
+      if (_query.text.trim().isEmpty) QuickAdd(mealId: _mealId),
       if (_saved.isNotEmpty) ...[
         SectionHeader(_query.text.trim().isEmpty ? 'Recent foods' : 'Saved foods'),
         for (final food in _saved)

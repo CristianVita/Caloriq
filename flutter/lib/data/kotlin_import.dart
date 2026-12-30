@@ -36,7 +36,7 @@ const _tables = ['foods', 'meals', 'food_entries'];
 
 /// Copies every food, meal and entry of a Kotlin app database (Room version 4),
 /// or of a backup of this app, into [target], keeping the ids. Existing data is
-/// replaced only with [replace]. Weights are touched only if the file has them.
+/// replaced only with [replace]. Weights and saved meals are touched only if the file has them.
 ///
 /// The Kotlin settings live outside its database; the file made for the move
 /// holds them in an extra table `kotlin_prefs (key TEXT, value TEXT)`.
@@ -62,13 +62,15 @@ Future<ImportResult> importKotlinDatabase(
       final version = await source.getVersion();
       final names = (await source.query('sqlite_master', columns: ['name'])).map((r) => r['name']).toSet();
       if (!names.containsAll(_tables)) throw const ImportException(ImportFailure.notACaloriqDatabase);
-      if (version != CaloriqDatabase.version && version != CaloriqDatabase.kotlinVersion) {
+      if (version < CaloriqDatabase.kotlinVersion || version > CaloriqDatabase.version) {
         throw const ImportException(ImportFailure.wrongVersion);
       }
       for (final table in _tables) {
         rows[table] = await source.query(table, orderBy: 'id');
       }
-      if (names.contains('weight_entries')) rows['weight_entries'] = await source.query('weight_entries');
+      for (final table in const ['weight_entries', 'saved_meals']) {
+        if (names.contains(table)) rows[table] = await source.query(table);
+      }
       if (names.contains('kotlin_prefs')) {
         settings = {for (final r in await source.query('kotlin_prefs')) r['key'] as String: '${r['value']}'};
       }

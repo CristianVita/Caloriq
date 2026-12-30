@@ -68,6 +68,7 @@ void main() {
     await FoodLogRepository(database)
         .createMeal(MealDraft(category: MealCategory.lunch, customName: null, date: day, time: const LocalTime(12, 0)));
     await database.db.execute('DROP TABLE weight_entries');
+    await database.db.execute('DROP TABLE saved_meals');
     await database.db.setVersion(CaloriqDatabase.kotlinVersion);
     await database.close();
     final oldBackup = await File(path).copy('${temp.path}/old.db');

@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/dates.dart';
 import '../domain/food.dart';
 import '../domain/meal.dart';
+import '../domain/nutrition.dart';
+import '../domain/saved_meal.dart';
 import 'database.dart';
 import 'rows.dart';
 
@@ -74,6 +78,102 @@ class FoodLogRepository {
       whereArgs: [id],
     );
   });
+
+  /// The amount logged the last time food [foodId] was eaten.
+  Future<({double quantity, MeasureUnit unit})?> lastPortion(int foodId) async {
+    final rows = await _database.db.query(
+      'food_entries',
+      columns: ['quantity_g', 'quantity_unit'],
+      where: 'food_id = ?',
+      whereArgs: [foodId],
+      orderBy: 'created_at DESC, id DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return (
+      quantity: (rows.first['quantity_g'] as num).toDouble(),
+      unit: MeasureUnit.fromDb(rows.first['quantity_unit'] as String),
+    );
+  }
+
+  /// The latest earlier meal, of the same category as [mealId], that has foods.
+  Future<({Meal meal, List<FoodEntry> entries})?> previousMeal(int mealId) async {
+    final pending = PendingMeal.fromMealId(mealId);
+    final current = pending == null ? await getMeal(mealId) : null;
+    final category = pending?.category ?? current?.category;
+    final date = pending?.date ?? current?.date;
+    // Snacks and other meals have no usual content to repeat.
+    if (category == null || category == MealCategory.snack || category == MealCategory.other) return null;
+    final rows = await _database.db.rawQuery(
+      'SELECT * FROM meals m WHERE category = ? AND date < ? '
+      'AND EXISTS (SELECT 1 FROM food_entries e WHERE e.meal_id = m.id) ORDER BY date DESC, time DESC, id DESC LIMIT 1',
+      [category.dbName, date.toString()],
+    );
+    if (rows.isEmpty) return null;
+    final meal = mealOf(rows.first);
+    return (meal: meal, entries: await _entriesOf(meal.id));
+  }
+
+  /// Logs copies of [entries], with their nutrition snapshots, to meal [mealId].
+  Future<void> addPortions(List<FoodEntry> entries, int mealId) => _database.write((txn) async {
+    final now = _now().millisecondsSinceEpoch;
+    final target = await _resolveMealId(txn, mealId);
+    for (final entry in entries) {
+      // The food may be gone, for example after another database was restored.
+      final known = entry.foodId == null
+          ? 0
+          : await txn.update('foods', {'last_used_at': now}, where: 'id = ?', whereArgs: [entry.foodId]);
+      await txn.insert('food_entries', {
+        ..._portionColumns(entry),
+        'food_id': known == 0 ? null : entry.foodId,
+        'meal_id': target,
+        'created_at': now,
+        'updated_at': now,
+      });
+    }
+  });
+
+  /// Keeps the foods of meal [mealId] under [name].
+  Future<void> saveMeal(int mealId, String name) => _database.write((txn) async {
+    final rows = await txn.query('food_entries', where: 'meal_id = ?', whereArgs: [mealId], orderBy: 'id');
+    if (rows.isEmpty) return;
+    final items = [for (final row in rows) _portionColumns(entryOf(row))];
+    await txn.insert('saved_meals', {'name': name.trim(), 'items': jsonEncode(items)});
+  });
+
+  Future<List<SavedMeal>> savedMeals() async => [
+    for (final row in await _database.db.query('saved_meals', orderBy: 'name COLLATE NOCASE, id'))
+      SavedMeal(
+        id: row['id'] as int,
+        name: row['name'] as String,
+        entries: [
+          for (final item in jsonDecode(row['items'] as String) as List)
+            entryOf({...item as Map<String, Object?>, 'id': 0, 'meal_id': 0}),
+        ],
+      ),
+  ];
+
+  Stream<List<SavedMeal>> watchSavedMeals() => _database.watch(savedMeals);
+
+  Future<void> deleteSavedMeal(int id) =>
+      _database.write((txn) => txn.delete('saved_meals', where: 'id = ?', whereArgs: [id]));
+
+  Future<List<FoodEntry>> _entriesOf(int mealId) async {
+    final rows = await _database.db.query('food_entries', where: 'meal_id = ?', whereArgs: [mealId], orderBy: 'id');
+    return rows.map(entryOf).toList();
+  }
+
+  Row _portionColumns(FoodEntry e) => {
+    ...factsColumns(e.per100),
+    'food_id': e.foodId,
+    'quantity_g': e.quantity,
+    'quantity_unit': e.quantityUnit.dbName,
+    'nutrition_unit': e.nutritionUnit.dbName,
+    'density_g_per_ml': e.densityGPerMl,
+    'food_name': e.foodName,
+    'food_brand': e.foodBrand,
+    'source': e.source.dbName,
+  };
 
   Future<void> deleteEntry(int id) =>
       _database.write((txn) => txn.delete('food_entries', where: 'id = ?', whereArgs: [id]));

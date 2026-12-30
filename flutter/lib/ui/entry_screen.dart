@@ -165,8 +165,17 @@ class _EntryScreenState extends State<EntryScreen> {
     _source = food.source;
     // Saving must update this food, however the screen was reached.
     _foodId = food.id;
+    var form = _formOf(food.per100, food.name, food.nutritionUnit, food.densityGPerMl);
+    // Most foods are eaten in about the same amount, so start from the last one.
+    final last = await _services.log.lastPortion(food.id);
+    if (last != null) {
+      final converted = last.unit != food.nutritionUnit;
+      if (!converted || (food.nutritionUnit != null && food.densityGPerMl != null)) {
+        form = form.copyWith(quantity: toInputText(last.quantity), quantityUnit: () => converted ? last.unit : null);
+      }
+    }
     _loaded(
-      _formOf(food.per100, food.name, food.nutritionUnit, food.densityGPerMl),
+      form,
       food.per100,
       _info(food.brand, food.imageUrl, food.source, food.isCorrected),
     );

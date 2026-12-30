@@ -8,7 +8,9 @@ import 'data/food_catalog_repository.dart';
 import 'data/food_log_repository.dart';
 import 'data/generic_food_catalog.dart';
 import 'data/preferences_repository.dart';
+import 'data/reminder_scheduler.dart';
 import 'network/food_database_api.dart';
+import 'platform/notifications.dart';
 import 'ui/app.dart';
 import 'ui/app_scope.dart';
 
@@ -19,11 +21,15 @@ Future<void> main() async {
   final database = await CaloriqDatabase.open(p.join(await getDatabasesPath(), CaloriqDatabase.fileName));
   final preferences = await PreferencesRepository.load();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  final log = FoodLogRepository(database);
+  final notifications = Notifications();
+  ReminderScheduler(log, preferences, notifications).start();
   runApp(
     CaloriqApp(
       services: AppServices(
         database: database,
-        log: FoodLogRepository(database),
+        log: log,
+        notifications: notifications,
         catalog: FoodCatalogRepository(
           database,
           OpenFoodFactsApi(),

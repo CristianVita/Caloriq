@@ -22,6 +22,11 @@ _Last updated: 2026-12-30_
 - Weight tracker (Progress tab): `domain/weight.dart`, `data/weight_repository.dart`, `ui/progress_screen.dart` (own chart, no new dependency). Database version 5 adds `weight_entries`; Kotlin v4 files still import, and files without weights leave them alone. Backups include weights.
 - App icon: the Kotlin vectors on Android; iOS PNGs rendered from the same geometry.
 - Checked: 98 tests, analyze, release build; emulator: update over version 4, add weights, chart, export (version 5 with weights), icon. Not yet on the phone, not on iOS.
+- Quick add: `ui/quick_add.dart` in Add food; saved meals are saved from the Diary meal menu. Database version 6 adds `saved_meals` (JSON snapshots), included in backups.
+- Calories on Progress: `domain/calorie_stats.dart`, `ui/calorie_card.dart`; today is left out of the figures.
+- Reminders (Settings, off by default): `domain/reminders.dart`, `data/reminder_scheduler.dart`, `platform/notifications.dart`; 14 days scheduled ahead, rebuilt after each change and on resume. `flutter_local_notifications` pinned to 22.x (23 needs compileSdk 37).
+- Checked: 102 tests, analyze, release build; emulator: repeat, saved meal, prefilled amount, chart, a reminder that fired. Installed on the Android phone; not on iOS; not committed.
+- Today has its own card (`ui/today_summary.dart`): calorie ring, macro rings, macro split; Diary keeps `day_summary.dart`. The user approved it as seen in the dark theme.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)

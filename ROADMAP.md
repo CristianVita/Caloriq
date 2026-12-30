@@ -25,6 +25,10 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Backup export and restore (round trip checked on the Android emulator)
 - [x] Weight tracker on the Progress tab: history, changes, chart (Flutter only)
 - [x] Caloriq app icon on Android and iOS
+- [x] Quicker logging: last amount filled in, repeat the previous meal, saved meals
+- [x] Calorie statistics on the Progress tab
+- [x] Meal reminders (local notifications)
+- [x] Today screen: calorie ring and macro rings
 
 ## Core
 

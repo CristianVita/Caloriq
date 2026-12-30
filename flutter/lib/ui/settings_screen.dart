@@ -6,8 +6,12 @@ import 'package:intl/intl.dart';
 
 import '../data/backup.dart';
 import '../data/kotlin_import.dart';
+import '../domain/dates.dart';
+import '../domain/meal.dart';
 import '../domain/preferences.dart';
+import '../domain/reminders.dart';
 import 'app_scope.dart';
+import 'format.dart';
 import 'goals_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -79,6 +83,40 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  static const _defaultTimes = {
+    MealCategory.breakfast: LocalTime(9, 0),
+    MealCategory.lunch: LocalTime(13, 30),
+    MealCategory.dinner: LocalTime(20, 0),
+  };
+
+  Future<void> _toggleReminder(BuildContext context, MealCategory category, bool on) async {
+    final services = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (on && !(await services.notifications?.requestPermission() ?? true)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Notifications are blocked. Allow them in the phone settings for Caloriq.')),
+      );
+      return;
+    }
+    await services.preferences.setReminder(category, on ? _defaultTimes[category] : null);
+  }
+
+  Widget _reminderRow(BuildContext context, MealCategory category, LocalTime? time) => Row(
+    children: [
+      Expanded(child: Text(categoryLabel(category), style: context.text.titleMedium)),
+      if (time != null)
+        TextButton(
+          onPressed: () async {
+            final preferences = AppScope.of(context).preferences;
+            final picked = await pickTime(context, time);
+            if (picked != null) await preferences.setReminder(category, picked);
+          },
+          child: Text(formatTime(context, time)),
+        ),
+      Switch(value: time != null, onChanged: (on) => _toggleReminder(context, category, on)),
+    ],
+  );
+
   Widget _card(BuildContext context, List<Widget> children) => Card(
     color: context.colors.surfaceContainerLow,
     child: Padding(
@@ -121,6 +159,11 @@ class SettingsScreen extends StatelessWidget {
                 value: prefs.useDynamicColor,
                 onChanged: preferences.setUseDynamicColor,
               ),
+          ]),
+          const SectionHeader('Reminders'),
+          _card(context, [
+            Text('A notification if a meal is not logged yet at this time.', style: muted),
+            for (final category in reminderMeals) _reminderRow(context, category, prefs.reminders[category]),
           ]),
           const SectionHeader('Data'),
           _card(context, [

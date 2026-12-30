@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../domain/calorie_stats.dart';
 import '../domain/dates.dart';
 import '../domain/entry_form.dart';
+import '../domain/nutrition.dart';
 import '../domain/weight.dart';
 import 'app_scope.dart';
+import 'calorie_card.dart';
 import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -33,7 +36,7 @@ String _change(BuildContext context, double? value) {
   return '$sign${_kg(context, rounded)}';
 }
 
-/// The weight diary: the latest weight, how it changed, a chart and the history.
+/// Weight (latest, changes, chart, history) and calories per day.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -44,7 +47,18 @@ class ProgressScreen extends StatefulWidget {
 class _ProgressScreenState extends State<ProgressScreen> {
   late final _weights = AppScope.of(context).weights;
   late final Stream<List<WeightEntry>> _entries = _weights.watch();
+  late final _calories = _watchCalories();
   var _range = _Range.month;
+
+  Stream<Map<LocalDate, NutrientTotal>> _watchCalories() {
+    final services = AppScope.of(context);
+    // Far enough for the longest period shown; later days are picked up on the next visit.
+    final from = _today.plusDays(-31);
+    final to = _today.plusDays(31);
+    return services.database.watch(
+      () async => dailyEnergy(await services.log.meals(from, to), await services.log.entries(from, to)),
+    );
+  }
 
   Future<void> _edit(WeightEntry? entry) async {
     final result = await showDialog<WeightEntry>(context: context, builder: (_) => _WeightDialog(entry));
@@ -79,11 +93,32 @@ class _ProgressScreenState extends State<ProgressScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Add weight'),
             ),
-            if (entries.isNotEmpty) ...[_chart(entries), const SectionHeader('History'), _history(entries)],
+            if (entries.isNotEmpty) _chart(entries),
+            const SectionHeader('Calories'),
+            _calorieSection(),
+            if (entries.isNotEmpty) ...[const SectionHeader('Weight history'), _history(entries)],
           ],
         ],
       );
     },
+  );
+
+  Widget _calorieSection() => StreamBuilder(
+    stream: _calories,
+    builder: (context, snapshot) => ValueListenableBuilder(
+      valueListenable: AppScope.of(context).preferences,
+      builder: (context, prefs, _) {
+        final daily = snapshot.data;
+        if (daily == null) return const SizedBox.shrink();
+        if (daily.isEmpty) {
+          return Text(
+            'Log what you eat and your daily calories will be charted here.',
+            style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+          );
+        }
+        return CalorieCard(daily: daily, goal: prefs.goals?.energyKcal);
+      },
+    ),
   );
 
   Widget _summary(List<WeightEntry> entries) {

@@ -9,6 +9,7 @@ import '../data/weight_repository.dart';
 import '../platform/backup_file.dart';
 import '../platform/claude_app.dart';
 import '../platform/meal_photo.dart';
+import '../platform/notifications.dart';
 
 /// What every screen works with.
 class AppServices {
@@ -20,6 +21,7 @@ class AppServices {
     this.claude = const ClaudeApp(),
     this.pickPhoto = pickMealPhoto,
     this.backupFile = const BackupFile(),
+    this.notifications,
   });
 
   final CaloriqDatabase database;
@@ -29,6 +31,9 @@ class AppServices {
   final PreferencesRepository preferences;
   final ClaudeApp claude;
   final BackupFile backupFile;
+
+  /// Null where notifications are not available (tests).
+  final Notifications? notifications;
   final Future<Uint8List?> Function({required bool fromCamera}) pickPhoto;
 }
 

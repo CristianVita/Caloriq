@@ -103,6 +103,52 @@ class _MealDialogState extends State<_MealDialog> {
   );
 }
 
+/// Asks for the name of a saved meal.
+Future<String?> showNameDialog(BuildContext context, {required String initial}) =>
+    showDialog<String>(context: context, builder: (_) => _NameDialog(initial));
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog(this.initial);
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isNotEmpty) Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Save meal'),
+    content: TextField(
+      controller: _name,
+      autofocus: true,
+      maxLength: _maxNameLength,
+      textCapitalization: TextCapitalization.sentences,
+      onSubmitted: (_) => _save(),
+      decoration: const InputDecoration(labelText: 'Name', counterText: ''),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _save, child: const Text('Save')),
+    ],
+  );
+}
+
 /// Picks the day and meal a food is moved or copied to. Tapping a meal confirms. A category with no
 /// meal on that day (snacks: always) can be created at the source meal's time.
 Future<MealTarget?> showTransferDialog(

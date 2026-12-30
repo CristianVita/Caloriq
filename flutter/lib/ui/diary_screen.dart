@@ -162,6 +162,16 @@ class _MealCardState extends State<_MealCard> {
     if (draft != null) await log.updateMeal(_meal.id, draft);
   }
 
+  Future<void> _saveForLater() async {
+    final log = AppScope.of(context).log;
+    final messenger = ScaffoldMessenger.of(context);
+    final id = _meal.id;
+    final name = await showNameDialog(context, initial: mealLabel(_meal));
+    if (name == null) return;
+    await log.saveMeal(id, name);
+    messenger.showSnackBar(const SnackBar(content: Text('Meal saved. You find it under "Add food".')));
+  }
+
   Future<void> _delete() async {
     final log = AppScope.of(context).log;
     final id = _meal.id;
@@ -240,6 +250,8 @@ class _MealCardState extends State<_MealCard> {
                         onSelected: (action) => action(),
                         itemBuilder: (context) => [
                           PopupMenuItem(value: _edit, child: const Text('Edit meal')),
+                          if (section.entries.isNotEmpty)
+                            PopupMenuItem(value: _saveForLater, child: const Text('Save as a saved meal')),
                           PopupMenuItem(
                             value: _delete,
                             child: Text('Delete meal', style: TextStyle(color: context.colors.error)),

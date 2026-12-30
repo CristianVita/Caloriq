@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/dates.dart';
 import '../domain/goals.dart';
+import '../domain/meal.dart';
 import '../domain/preferences.dart';
+import '../domain/reminders.dart';
 
 /// Small app settings (theme, daily targets), stored under the same keys as in the Kotlin app.
 class PreferencesRepository extends ValueNotifier<UserPreferences> {
@@ -19,12 +22,26 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
   static const _carbs = 'goal_carbs_g';
   static const _fat = 'goal_fat_g';
 
+  static String _reminder(MealCategory category) => 'reminder_${category.dbName}';
+
+  static LocalTime? _time(String? text) {
+    try {
+      return text == null ? null : LocalTime.parse(text);
+    } on FormatException {
+      return null;
+    }
+  }
+
   static UserPreferences _read(SharedPreferences store) {
     final kcal = store.getInt(_kcal);
     return UserPreferences(
       theme: AppTheme.values.firstWhere((t) => t.dbName == store.getString(_theme), orElse: () => AppTheme.system),
       useDynamicColor: store.getBool(_dynamicColor) ?? false,
       goals: kcal == null ? null : DailyGoals(kcal, store.getInt(_protein), store.getInt(_carbs), store.getInt(_fat)),
+      reminders: {
+        for (final category in reminderMeals)
+          category: ?_time(store.getString(_reminder(category))),
+      },
     );
   }
 
@@ -51,9 +68,19 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
     value = _read(_store);
   }
 
+  /// Turns the reminder of [category] on at [time], or off with null.
+  Future<void> setReminder(MealCategory category, LocalTime? time) async {
+    if (time == null) {
+      await _store.remove(_reminder(category));
+    } else {
+      await _store.setString(_reminder(category), '$time');
+    }
+    value = _read(_store);
+  }
+
   /// The stored settings as text by key, for a backup; read back by [importKotlin].
   Map<String, String> export() => {
-    for (final key in [_theme, _dynamicColor, _kcal, _protein, _carbs, _fat])
+    for (final key in [_theme, _dynamicColor, _kcal, _protein, _carbs, _fat, ...reminderMeals.map(_reminder)])
       if (_store.get(key) case final value?) key: '$value',
   };
 
@@ -67,6 +94,10 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
     if (kcal != null) {
       int? grams(String key) => int.tryParse(settings[key] ?? '');
       await setGoals(DailyGoals(kcal, grams(_protein), grams(_carbs), grams(_fat)));
+    }
+    for (final category in reminderMeals) {
+      final time = _time(settings[_reminder(category)]);
+      if (time != null) await setReminder(category, time);
     }
   }
 }
