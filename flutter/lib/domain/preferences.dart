@@ -23,6 +23,7 @@ class UserPreferences {
     this.backupFolder,
     this.lastBackup,
     this.backupFailed = false,
+    this.addBurned = false,
   });
 
   final AppTheme theme;
@@ -38,4 +39,7 @@ class UserPreferences {
   final ({String uri, String name})? backupFolder;
   final DateTime? lastBackup;
   final bool backupFailed;
+
+  /// Whether calories burned by activities add to what is left to eat.
+  final bool addBurned;
 }

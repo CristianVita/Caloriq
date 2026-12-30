@@ -178,6 +178,19 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GoalsScreen())),
             child: const Text('Daily goals'),
           ),
+          const SectionHeader('Sport'),
+          _card(context, [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Add burned calories', style: context.text.titleMedium),
+              subtitle: Text(
+                'What you burn is added to what you can still eat. The figures are estimates, often generous.',
+                style: muted,
+              ),
+              value: prefs.addBurned,
+              onChanged: preferences.setAddBurned,
+            ),
+          ]),
           const SectionHeader('Appearance'),
           _card(context, [
             Text('Theme', style: context.text.titleMedium),
@@ -212,7 +225,7 @@ class SettingsScreen extends StatelessWidget {
           const SectionHeader('Data'),
           _card(context, [
             Text(
-              'A backup holds your foods, meals, recipes, weights, water and goals. Save it outside the app: deleting '
+              'A backup holds your foods, meals, recipes, activities, weights, water and goals. Save it outside the app: deleting '
               'the app deletes its data. It is not encrypted.',
               style: muted,
             ),

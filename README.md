@@ -13,6 +13,7 @@ server of ours (there is none).
   and log them per portion.
 - **Track progress**: weight with a chart, and calories over the last 7 or 30
   days.
+- **Log sport** and see the calories burned (an estimate).
 - **Count your water** and get optional meal reminders.
 - **Estimate a meal** from a photo or a short description, using your own
   Claude app. Always check the numbers: it is an estimate.

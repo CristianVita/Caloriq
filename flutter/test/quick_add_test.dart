@@ -143,8 +143,12 @@ void main() {
     await tap(find.text('Save as a saved meal'));
     await tester.enterText(find.byType(TextField), 'Porridge');
     await tap(find.text('Save'));
+    // The date is above what was scrolled to.
+    await tester.drag(find.byType(ListView).last, const Offset(0, 1000));
+    await tester.pumpAndSettle();
     await tap(find.byTooltip('Next day'));
-    await tap(find.byTooltip('Add food'));
+    await tap(find.byTooltip('Add'));
+    await tap(find.text('Food'));
     // Today's suggested meal depends on the hour; choose breakfast.
     await tap(find.byIcon(Icons.arrow_drop_down));
     await tap(find.text('Breakfast'));
@@ -153,7 +157,8 @@ void main() {
     expect((await log.entries(today, today)).single.quantity, 100);
 
     // The amount is filled in from the last time.
-    await tap(find.byTooltip('Add food'));
+    await tap(find.byTooltip('Add'));
+    await tap(find.text('Food'));
     await tap(find.text('Oats'));
     expect(find.widgetWithText(TextField, '100'), findsOneWidget);
     await tap(find.byType(BackButton));

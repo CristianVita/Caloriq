@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../domain/activity.dart';
 import '../domain/dates.dart';
 import '../domain/nutrition.dart';
+import 'activity_repository.dart';
 import 'database.dart';
 import 'food_log_repository.dart';
 import 'preferences_repository.dart';
@@ -36,11 +38,15 @@ class WidgetUpdater {
   Future<Map<String, Object?>> figures(LocalDate date) async {
     final totals = NutritionTotals.of([for (final e in await _log.entries(date, date)) e.nutrition]);
     final goals = _preferences.value.goals;
+    var goal = goals?.energyKcal;
+    if (goal != null && _preferences.value.addBurned) {
+      goal += burnedTotal(await ActivityRepository(_database).on(date));
+    }
     return {
       'date': '$date',
       'eaten': totals.energyKcal.value,
       'complete': totals.energyKcal.isComplete,
-      'goal': goals?.energyKcal,
+      'goal': goal,
       'protein': totals.protein.value,
       'carbs': totals.carbs.value,
       'fat': totals.fat.value,

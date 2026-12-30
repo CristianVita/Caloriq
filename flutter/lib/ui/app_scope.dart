@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../data/activity_repository.dart';
 import '../data/database.dart';
 import '../data/food_catalog_repository.dart';
 import '../data/food_log_repository.dart';
@@ -32,6 +33,7 @@ class AppServices {
   WeightRepository get weights => WeightRepository(database);
   WaterRepository get water => WaterRepository(database);
   RecipeRepository get recipes => RecipeRepository(database);
+  ActivityRepository get activities => ActivityRepository(database);
   final FoodLogRepository log;
   final FoodCatalogRepository catalog;
   final PreferencesRepository preferences;

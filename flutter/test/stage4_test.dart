@@ -143,6 +143,8 @@ void main() {
     await tap('Diary');
     await tester.tap(find.byType(FloatingActionButton).last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Food'));
+    await tester.pumpAndSettle();
     await tap('Describe');
     await tester.enterText(find.byType(TextField).last, 'two eggs');
     await tester.pumpAndSettle();

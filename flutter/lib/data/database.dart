@@ -4,12 +4,13 @@ import 'package:sqflite/sqflite.dart';
 
 /// The local database. The food diary tables are the Kotlin app's Room schema
 /// version 4 (same tables, columns, indices and foreign keys), so its data moves
-/// over row by row. Version 5 adds the weight diary, version 6 the saved meals, version 7 water and recipes.
+/// over row by row. Version 5 adds the weight diary, version 6 the saved meals, version 7
+/// water and recipes, version 8 activities, version 9 planned activities.
 class CaloriqDatabase {
   CaloriqDatabase._(this.db);
 
   static const fileName = 'caloriq.db';
-  static const version = 7;
+  static const version = 9;
 
   /// The schema of the Kotlin app; its databases and older backups can be imported.
   static const kotlinVersion = 4;
@@ -29,6 +30,7 @@ class CaloriqDatabase {
           await db.execute(_savedMealTable);
           await db.execute(_waterTable);
           await db.execute(_recipeTable);
+          await db.execute(_activityTable);
         },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 5) await db.execute(_weightTable);
@@ -36,6 +38,11 @@ class CaloriqDatabase {
           if (oldVersion < 7) {
             await db.execute(_waterTable);
             await db.execute(_recipeTable);
+          }
+          if (oldVersion < 8) await db.execute(_activityTable);
+          // The table created above already has the column.
+          if (oldVersion == 8) {
+            await db.execute('ALTER TABLE activity_entries ADD COLUMN done INTEGER NOT NULL DEFAULT 1');
           }
         },
       ),
@@ -86,6 +93,11 @@ class CaloriqDatabase {
   static const _recipeTable =
       'CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, '
       'portions INTEGER NOT NULL, items TEXT NOT NULL)';
+
+  /// [activity] is null for one the user named.
+  static const _activityTable =
+      'CREATE TABLE activity_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, date TEXT NOT NULL, activity TEXT, '
+      'name TEXT NOT NULL, level TEXT NOT NULL, minutes INTEGER NOT NULL, kcal REAL NOT NULL, done INTEGER NOT NULL DEFAULT 1)';
 
   static const _schema = [
     'CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, brand TEXT, '

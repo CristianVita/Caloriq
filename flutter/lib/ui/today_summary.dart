@@ -10,10 +10,13 @@ import 'widgets.dart';
 
 /// Today at a glance: a ring for the calories and one for each macro.
 class TodaySummary extends StatelessWidget {
-  const TodaySummary({super.key, required this.totals, required this.goals});
+  const TodaySummary({super.key, required this.totals, required this.goals, this.burned = 0});
 
   final NutritionTotals totals;
   final DailyGoals? goals;
+
+  /// Calories burned by activities that add to what may be eaten.
+  final int burned;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +51,8 @@ class TodaySummary extends StatelessWidget {
   Widget _calories(BuildContext context) {
     final energy = totals.energyKcal;
     final eaten = energy.value ?? 0;
-    final goal = goals?.energyKcal;
+    final target = goals?.energyKcal;
+    final goal = target == null ? null : target + burned;
     final over = goal != null && eaten > goal;
     final unknown = energy.value == null && (goal != null || eaten == 0 && !energy.isComplete);
     // Unknown calories make "left" an upper limit, "over" and "eaten" lower ones.
@@ -109,7 +113,11 @@ class TodaySummary extends StatelessWidget {
             children: [
               stat('Eaten', formatTotal(energy, (v) => v == null ? unknownValue : kcalNumber(v))),
               SizedBox(height: 36, child: VerticalDivider(color: context.colors.outlineVariant)),
-              stat('Goal', '$goal'),
+              stat('Goal', '$target'),
+              if (burned > 0) ...[
+                SizedBox(height: 36, child: VerticalDivider(color: context.colors.outlineVariant)),
+                stat('Burned', '+$burned'),
+              ],
             ],
           ),
       ],

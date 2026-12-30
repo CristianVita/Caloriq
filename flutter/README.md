@@ -28,7 +28,7 @@ and each tab has its own navigator.
 ## Things to watch out for
 
 - **Database version.** The schema starts from version 4 of the Kotlin app's
-  Room database, so its data can be imported, and is now at version 7
+  Room database, so its data can be imported, and is now at version 9
   (`lib/data/database.dart`). Every change needs a migration. Once a phone runs
   a newer schema, an older build cannot be installed over it.
 - **Backups** are one SQLite file (`lib/data/backup.dart`). A new table must be

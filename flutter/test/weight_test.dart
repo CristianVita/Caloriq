@@ -71,6 +71,7 @@ void main() {
     await database.db.execute('DROP TABLE saved_meals');
     await database.db.execute('DROP TABLE water_entries');
     await database.db.execute('DROP TABLE recipes');
+    await database.db.execute('DROP TABLE activity_entries');
     await database.db.setVersion(CaloriqDatabase.kotlinVersion);
     await database.close();
     final oldBackup = await File(path).copy('${temp.path}/old.db');

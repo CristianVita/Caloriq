@@ -61,7 +61,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _edit(WeightEntry? entry) async {
-    final result = await showDialog<WeightEntry>(context: context, builder: (_) => _WeightDialog(entry));
+    final result = await showDialog<WeightEntry>(context: context, builder: (_) => WeightDialog(entry));
     if (result != null) await _weights.save(result, previous: entry?.date);
   }
 
@@ -272,17 +272,20 @@ class _WeightChart extends CustomPainter {
 }
 
 /// Adds a weight, or edits [entry].
-class _WeightDialog extends StatefulWidget {
-  const _WeightDialog(this.entry);
+class WeightDialog extends StatefulWidget {
+  const WeightDialog(this.entry, {super.key, this.date});
 
   final WeightEntry? entry;
 
+  /// The day a new weight is for; today when null.
+  final LocalDate? date;
+
   @override
-  State<_WeightDialog> createState() => _WeightDialogState();
+  State<WeightDialog> createState() => _WeightDialogState();
 }
 
-class _WeightDialogState extends State<_WeightDialog> {
-  late var _date = widget.entry?.date ?? _today;
+class _WeightDialogState extends State<WeightDialog> {
+  late var _date = widget.entry?.date ?? widget.date ?? _today;
   late final _weight = TextEditingController(text: widget.entry == null ? '' : toInputText(widget.entry!.kg));
   String? _error;
 

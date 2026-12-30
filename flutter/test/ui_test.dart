@@ -5,7 +5,10 @@ import 'package:caloriq/data/food_catalog_repository.dart';
 import 'package:caloriq/data/food_log_repository.dart';
 import 'package:caloriq/data/generic_food_catalog.dart';
 import 'package:caloriq/data/preferences_repository.dart';
+import 'package:caloriq/domain/activity.dart';
+import 'package:caloriq/domain/dates.dart';
 import 'package:caloriq/domain/food.dart';
+import 'package:caloriq/domain/weight.dart';
 import 'package:caloriq/domain/preferences.dart';
 import 'package:caloriq/network/food_database_api.dart';
 import 'package:caloriq/ui/app.dart';
@@ -75,6 +78,7 @@ void main() {
 
   Future<void> addManualFood(WidgetTester tester) async {
     await tap(tester, find.byType(FloatingActionButton));
+    await tap(tester, find.text('Food'));
     await tap(tester, find.text('Manual'));
     await type(tester, 'Food name', 'Test bread');
     await tap(tester, find.text('Per 100 g'));
@@ -131,8 +135,30 @@ void main() {
 
     // The saved food is offered again, without typing anything.
     await tap(tester, find.byType(FloatingActionButton));
+    await tap(tester, find.text('Food'));
     expect(find.text('RECENT FOODS'), findsOneWidget);
     expect(find.text('Test bread'), findsOneWidget);
+  });
+
+  testWidgets('a planned session is confirmed with how hard it was', (tester) async {
+    await start(tester);
+    final today = LocalDate.fromDateTime(DateTime.now());
+    await services.weights.save(WeightEntry(today, 80));
+    await services.activities.save(
+      ActivityEntry(date: today, activityId: 'aikido', name: 'Aikido', minutes: 30, kcal: 0, done: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Confirm'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(tester, find.text('Confirm'));
+    expect(find.text("I didn't go"), findsOneWidget);
+    await tap(tester, find.text('Hard'));
+    await tap(tester, find.text('Save'));
+
+    final entry = (await services.activities.on(today)).single;
+    expect((entry.done, entry.level), (true, 'Hard'));
+    expect(entry.kcal, greaterThan(0));
+    expect(find.text('Confirm'), findsNothing);
   });
 
   testWidgets('back closes the screen, then returns to Today, then leaves the app', (tester) async {
@@ -144,6 +170,7 @@ void main() {
 
     await tap(tester, find.text('Diary'));
     await tap(tester, find.byType(FloatingActionButton));
+    await tap(tester, find.text('Food'));
     expect(find.text('Add food'), findsOneWidget);
     expect(appHandlesBack(), isTrue);
 
@@ -156,6 +183,7 @@ void main() {
 
   testWidgets('goals are calculated, saved and shown on Today', (tester) async {
     await start(tester);
+    await tester.scrollUntilVisible(find.text('Set daily goals'), 200, scrollable: find.byType(Scrollable).first);
     await tap(tester, find.text('Set daily goals'));
     await type(tester, 'Age, years', '30');
     await type(tester, 'Height, cm', '175');

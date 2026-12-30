@@ -31,6 +31,7 @@ _Last updated: 2026-12-30_
 - Automatic backup (`data/auto_backup.dart`, SAF folder, one file a day, 7 kept) and widget (`CaloriqWidget.kt`, `data/widget_updater.dart`) are Android only.
 - Water: 250 ml glasses, goal 2000 ml. Recipes: ingredients from saved or basic foods; a portion is logged as an entry without a food row.
 - Checked: 107 tests, analyze, release build, emulator (backup file, water, recipe, widget). Installed on the phone (screen locked, not seen there). Committed and pushed.
+- Sport: `domain/activity.dart` (list, MET estimates), `data/activity_repository.dart`, `ui/{sport_card,activity_screen}.dart`; DB version 9 (`activity_entries`, `done` = planned or done); setting "Add burned calories" off by default. The "+" button opens `ui/add_sheet.dart` (food, activity, water, weight) on the shown day; Diary shows Sport and Water; a future activity is only planned, confirmed (intensity, duration) on or after its day. 116 tests, analyze, release build, emulator; installed on the phone. Committed and pushed to `flutter`. Proposed, not approved: weekly/interval repeat with "did you go?" notification; link with the training-tracker app.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)

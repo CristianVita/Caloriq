@@ -21,6 +21,7 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
   static const _protein = 'goal_protein_g';
   static const _carbs = 'goal_carbs_g';
   static const _fat = 'goal_fat_g';
+  static const _addBurned = 'add_burned';
 
   static const _backupUri = 'backup_folder_uri';
   static const _backupName = 'backup_folder_name';
@@ -53,6 +54,7 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
       },
       lastBackup: DateTime.tryParse(store.getString(_backupLast) ?? ''),
       backupFailed: store.getBool(_backupFailed) ?? false,
+      addBurned: store.getBool(_addBurned) ?? false,
     );
   }
 
@@ -63,6 +65,11 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
 
   Future<void> setUseDynamicColor(bool enabled) async {
     await _store.setBool(_dynamicColor, enabled);
+    value = _read(_store);
+  }
+
+  Future<void> setAddBurned(bool enabled) async {
+    await _store.setBool(_addBurned, enabled);
     value = _read(_store);
   }
 
@@ -112,7 +119,7 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
 
   /// The stored settings as text by key, for a backup; read back by [importKotlin].
   Map<String, String> export() => {
-    for (final key in [_theme, _dynamicColor, _kcal, _protein, _carbs, _fat, ...reminderMeals.map(_reminder)])
+    for (final key in [_theme, _dynamicColor, _addBurned, _kcal, _protein, _carbs, _fat, ...reminderMeals.map(_reminder)])
       if (_store.get(key) case final value?) key: '$value',
   };
 
@@ -122,6 +129,8 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
     if (theme != null) await setTheme(theme);
     final dynamicColor = bool.tryParse(settings[_dynamicColor] ?? '');
     if (dynamicColor != null) await setUseDynamicColor(dynamicColor);
+    final addBurned = bool.tryParse(settings[_addBurned] ?? '');
+    if (addBurned != null) await setAddBurned(addBurned);
     final kcal = int.tryParse(settings[_kcal] ?? '');
     if (kcal != null) {
       int? grams(String key) => int.tryParse(settings[key] ?? '');

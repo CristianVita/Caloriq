@@ -6,11 +6,11 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database.dart';
 
-const _tables = ['foods', 'meals', 'food_entries', 'weight_entries', 'saved_meals', 'water_entries', 'recipes'];
+const _tables = ['foods', 'meals', 'food_entries', 'weight_entries', 'saved_meals', 'water_entries', 'recipes', 'activity_entries'];
 
 /// Everything the user entered, as one database file that "Restore backup"
 /// reads: every food, meal, entry, weight,
-/// saved meal, recipe and glass of water, and [settings] in the table `kotlin_prefs`.
+/// saved meal, recipe, activity and glass of water, and [settings] in the table `kotlin_prefs`.
 Future<Uint8List> createBackup(
   CaloriqDatabase database,
   Map<String, String> settings, {

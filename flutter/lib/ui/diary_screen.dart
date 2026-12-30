@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../domain/preferences.dart';
+import '../domain/goals.dart';
+import '../domain/activity.dart';
 import '../domain/dates.dart';
 import '../domain/food.dart';
 import '../domain/meal.dart';
 import '../domain/nutrition.dart';
+import 'add_sheet.dart';
 import 'app_scope.dart';
 import 'day_summary.dart';
 import 'entry_screen.dart';
 import 'format.dart';
 import 'meal_dialogs.dart';
 import 'search_screen.dart';
+import 'sport_card.dart';
 import 'theme.dart';
-import 'today_screen.dart';
+import 'water_card.dart';
 import 'widgets.dart';
 
 class DiaryScreen extends StatefulWidget {
@@ -23,7 +28,7 @@ class DiaryScreen extends StatefulWidget {
 
 class _DiaryScreenState extends State<DiaryScreen> {
   var _date = LocalDate.fromDateTime(DateTime.now());
-  late Stream<(List<Meal>, List<FoodEntry>)> _day;
+  late Stream<(List<Meal>, List<FoodEntry>, List<ActivityEntry>)> _day;
   final _collapsed = <int>{};
 
   @override
@@ -36,16 +41,25 @@ class _DiaryScreenState extends State<DiaryScreen> {
     final services = AppScope.of(context);
     final date = _date;
     _day = services.database.watch(
-      () async => (await services.log.meals(date, date), await services.log.entries(date, date)),
+      () async => (
+        await services.log.meals(date, date),
+        await services.log.entries(date, date),
+        await services.activities.on(date),
+      ),
     );
+  }
+
+  /// The daily targets, with the burned calories added when the user wants that.
+  DailyGoals? _goals(UserPreferences prefs, int burned) {
+    final goals = prefs.goals;
+    if (goals == null || !prefs.addBurned) return goals;
+    return DailyGoals(goals.energyKcal + burned, goals.protein, goals.carbs, goals.fat);
   }
 
   void _show(LocalDate date) => setState(() {
     _date = date;
     _load();
   });
-
-  void _push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
   Future<void> _newMeal() async {
     final log = AppScope.of(context).log;
@@ -76,7 +90,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
           final sections = data == null ? const <MealSection>[] : mealSections(data.$1, data.$2);
           return CaloriqScreen(
             title: 'Diary',
-            onAdd: () => _push(SearchScreen(mealId: pendingMealNow(_date))),
+            onAdd: () => showAddSheet(context, _date),
             children: [
               _dateSelector(context),
               if (data != null && sections.isEmpty)
@@ -86,7 +100,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   body: 'Tap + to add the foods you ate, weighed on your kitchen scale.',
                 ),
               if (sections.isNotEmpty) ...[
-                DaySummary(totals: NutritionTotals.of([for (final e in data!.$2) e.nutrition]), goals: prefs.goals),
+                DaySummary(
+                  totals: NutritionTotals.of([for (final e in data!.$2) e.nutrition]),
+                  goals: _goals(prefs, burnedTotal(data.$3)),
+                ),
                 for (final section in sections)
                   _MealCard(
                     key: ValueKey(section.meal.id),
@@ -101,6 +118,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(onPressed: _newMeal, child: const Text('Add meal')),
               ),
+              if (data != null) SportCard(date: _date, entries: data.$3),
+              // Water is only counted once drunk.
+              if (!_date.isAfter(LocalDate.fromDateTime(DateTime.now()))) WaterCard(date: _date),
             ],
           );
         },

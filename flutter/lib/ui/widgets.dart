@@ -20,7 +20,7 @@ class CaloriqScreen extends StatelessWidget {
     appBar: AppBar(title: Text(title)),
     floatingActionButton: onAdd == null
         ? null
-        : FloatingActionButton(onPressed: onAdd, tooltip: 'Add food', child: const Icon(Icons.add)),
+        : FloatingActionButton(onPressed: onAdd, tooltip: 'Add', child: const Icon(Icons.add)),
     body: SafeArea(
       top: false,
       bottom: false,
