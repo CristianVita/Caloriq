@@ -1,124 +1,131 @@
 # Caloriq
 
-Caloriq is a calorie and nutrition tracker for Android. It works entirely on
-your phone: **no account, no subscription and no cloud backend** are needed
-for any core feature. Your data lives in a local database on the device.
+A calorie and nutrition tracker for your phone. **No account, no subscription,
+no ads.** Your food diary and your weight are kept on your phone, not on a
+server of ours (there is none).
 
-> Status: **Milestone 1.** Foundation plus a local Room database and manual
-> food logging in the Diary. Features are built and tested one at a time; see
-> [ROADMAP.md](ROADMAP.md).
+## What you can do
 
-The optional barcode scanner needs the camera permission. Images are analysed
-on the device (bundled ML Kit model, usage reporting removed in the manifest);
-only the barcode number is sent to Open Food Facts, and only for foods not
-already saved.
+- **Log what you eat**: search, scan a barcode, pick from basic foods, or type
+  the values yourself.
+- **See your day**: calories and protein, carbs and fat against your own goals.
+- **Log faster**: repeat a meal, save the ones you eat often, or build recipes
+  and log them per portion.
+- **Track progress**: weight with a chart, and calories over the last 7 or 30
+  days.
+- **Count your water** and get optional meal reminders.
+- **Estimate a meal** from a photo or a short description, using your own
+  Claude app. Always check the numbers: it is an estimate.
 
-Basic foods (meat, vegetables, dairy and so on) are bundled in
-`app/src/main/assets/generic_foods.tsv`, so they work offline: a hand-picked part
-of USDA FoodData Central "SR Legacy" (public domain) with Romanian and English
-names. Values are per 100 g; carbohydrates exclude fibre, as on EU labels, and
-salt is sodium x 2.5.
+The app is in English. Basic foods can be searched in Romanian or English, and
+they work without internet.
 
-"Estimate from a photo" shares one meal photo with the user's own Claude app,
-only on tapping "Send to Claude"; the answer is pasted back, reviewed and saved
-as an estimate. No API key or paid service is involved. The photo is re-encoded
-(no location metadata) and kept in the app cache until the meal is saved.
+On **Android** you also get a home screen widget and an automatic daily backup
+into a folder you choose.
 
-## Tech stack
+## Get the app
 
-| Area | Choice |
-| --- | --- |
-| Language | Kotlin 2.5 (AGP built-in Kotlin) |
-| UI | Jetpack Compose, Material 3 (BOM 2026.12.00) |
-| Adaptive layout | `material3-adaptive-navigation-suite`: bottom bar on phones, rail on tablets |
-| Navigation | Navigation 3 (`androidx.navigation3` 1.2) with serializable routes |
-| Persistence | Room 2.8 (relational data, via KSP), Preferences DataStore (settings) |
-| Async | Kotlin coroutines and Flow |
-| Build | Gradle 9.9.4 wrapper, AGP 9.5.3, version catalog |
-| SDK levels | minSdk 26 · targetSdk 37 · compileSdk 37.2 |
+### iPhone (iOS 15 or later)
 
-## Requirements
+The iPhone version is a **test build**: it has not been tried on a real iPhone
+yet. It is not on the App Store.
 
-- Android Studio 2026.2 or newer (bundles a compatible JDK)
-- Android SDK Platform **37.2** (AGP installs it automatically if licences are accepted)
-- JDK 17 or newer to run Gradle from the command line
+1. Open [Releases](https://github.com/CristianVita/Caloriq/releases) on the
+   iPhone, download `caloriq.ipa` from the newest one and keep it in Files.
+2. Set up [SideStore](https://docs.sidestore.io). The first setup needs a
+   computer.
+3. In SideStore: **My Apps > +** and choose `caloriq.ipa`.
+4. If iOS asks, turn on Developer Mode and trust the developer profile in
+   Settings.
 
-## Build and run
+With a free Apple ID you have to refresh the app from SideStore every 7 days.
+
+### Android (8.0 or later)
+
+There is no ready-made download yet. See [For developers](#for-developers) to
+build it yourself.
+
+## Keep your data safe
+
+- Go to **Settings > Export backup** now and then, and keep the file somewhere
+  other than the phone. On Android you can turn on **automatic backup** instead.
+- To update, install the new version **over** the old one. **Deleting the app
+  deletes your data.**
+- A backup file is **not encrypted** and contains your whole diary. Do not share
+  it with anyone you would not show the diary to.
+
+## Privacy
+
+Caloriq has no accounts, analytics or ads. The internet is used only when:
+
+- you search for a product or scan a new barcode: the search text or barcode
+  number goes to [Open Food Facts](https://openfoodfacts.org), and product
+  photos are downloaded from there;
+- you ask for an estimate: your photo or description is handed to your Claude
+  app, only after you choose to send it. Location data is removed from photos.
+
+Your phone's own system backup (Google or iCloud), if you have it on, may
+include the app's data.
+
+## Food data
+
+Product data comes from Open Food Facts
+([ODbL](https://opendatacommons.org/licenses/odbl/1-0/), photos CC BY-SA). It
+is written by volunteers, so check it against the label. Basic foods come from
+USDA FoodData Central (public domain).
+
+Caloriq is not medical advice.
+
+---
+
+## For developers
+
+There are two versions in this repository:
+
+| Version | Where | State |
+| --- | --- | --- |
+| Flutter, Android and iOS | [`flutter/`](https://github.com/CristianVita/Caloriq/tree/flutter/flutter), branch `flutter` | **Current.** New features go here. |
+| Kotlin and Jetpack Compose, Android only | `app/` | The original. Not developed further. |
+
+### Flutter version
+
+Built with Flutter 3.47.9 (stable).
 
 ```powershell
-# Debug APK -> app/build/outputs/apk/debug/app-debug.apk
+git switch flutter
+cd flutter
+flutter pub get
+flutter test
+flutter build apk --release
+```
+
+The APK is in `build/app/outputs/flutter-apk/`. It is signed with the debug key,
+which is fine for your own phone but not for a store. Updates install over it
+only if they are signed with the same key.
+
+The unsigned iOS IPA is built by GitHub Actions
+([`ios.yml`](https://github.com/CristianVita/Caloriq/blob/flutter/.github/workflows/ios.yml))
+on each push to `flutter`, so no Mac is needed. Code layout and things to watch
+out for are in
+[`flutter/README.md`](https://github.com/CristianVita/Caloriq/blob/flutter/flutter/README.md).
+
+### Kotlin version
+
+Needs Android Studio 2026.2 or newer and SDK Platform 37.2.
+
+```powershell
 .\gradlew assembleDebug
-
-# Unit tests and lint
 .\gradlew testDebugUnitTest lintDebug
-
-# Install on a connected device or running emulator
-.\gradlew installDebug
 ```
 
-The debug build is installed as `com.caloriq.app.debug`, so it can live next to
-a release build on the same device.
+The debug build is installed as `com.caloriq.app.debug`. It is a single `:app`
+module: `core/` (models, data, Room, design system), `feature/` (one package per
+screen), Navigation 3, manual dependency injection.
 
-## Project structure
+### Project notes
 
-Single `:app` module, organised by layer and feature, so each package can be
-split into its own Gradle module later without code changes.
-
-```
-app/src/main/java/com/caloriq/app/
-├── CaloriqApplication.kt      # Creates the AppContainer
-├── MainActivity.kt            # Splash, edge-to-edge, theme selection
-├── MainViewModel.kt           # Activity-level state (appearance preferences)
-├── di/                        # Manual dependency injection
-│   ├── AppContainer.kt
-│   └── ViewModelFactoryExt.kt
-├── core/
-│   ├── model/                 # Plain domain models (no Android dependencies)
-│   ├── data/                  # Repositories (preferences, food log)
-│   ├── database/              # Room database, entities, DAOs, converters
-│   ├── ui/                    # Shared formatting (nutrition values, dates)
-│   └── designsystem/
-│       ├── theme/             # Colours, typography, shapes, spacing, CaloriqTheme
-│       └── component/         # Reusable composables (screen scaffold, empty state…)
-├── navigation/                # Routes, tabs, navigator, NavDisplay wiring
-├── ui/CaloriqApp.kt           # App shell (navigation bar / rail)
-└── feature/                   # One package per feature
-    ├── today/
-    ├── diary/
-    ├── progress/
-    └── settings/
-```
-
-## Architecture
-
-- **Local first.** Everything is stored on the device. Room holds
-  nutrition data (foods, meals, food log entries); DataStore holds small
-  settings. Network access will be added only for optional features
-  (for example barcode lookups or AI meal recognition), never for the core.
-- **Unidirectional data flow.** Screens observe a `StateFlow` from their
-  ViewModel and send events back to it; ViewModels talk to repositories;
-  repositories own the data sources.
-- **Manual DI.** `AppContainer` builds the app-wide singletons and ViewModel
-  factories pull from it. This keeps the build small and fast. It can be
-  replaced with Hilt later without changing screens.
-- **Navigation 3.** The back stack is plain observable state owned by
-  `CaloriqNavigator`. Each tab keeps its own history; Back at a tab's root
-  returns to *Today*; re-selecting a tab pops it to its root.
-- **Design system.** `CaloriqTheme` wraps Material 3 with a hand-tuned emerald
-  palette for light and dark mode, plus extended semantic colours
-  (`CaloriqTheme.colors.protein`, `.carbs`, `.fat`, …). Material You dynamic
-  colour is available as an opt-in setting.
-
-## Design
-
-- Emerald (`#047857` light / `#34D399` dark) is the single accent colour.
-  Surfaces use green-tinted neutrals.
-- Large collapsing titles, generous rounded corners (20 to 28 dp), and a
-  gradient summary card for the daily overview.
-- The theme can be System, Light or Dark (Settings → Appearance). The choice
-  is persisted, and the splash screen stays up until it has been read, so
-  the app never flashes the wrong theme.
+[ROADMAP.md](https://github.com/CristianVita/Caloriq/blob/flutter/ROADMAP.md) lists what is done and what is next.
 
 ## Licence
 
-Private project. All rights reserved.
+All rights reserved.
