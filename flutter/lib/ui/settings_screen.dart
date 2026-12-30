@@ -117,6 +117,46 @@ class SettingsScreen extends StatelessWidget {
     ],
   );
 
+  Future<void> _chooseFolder(BuildContext context) async {
+    final services = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final folder = await services.backupFolder.pick();
+      if (folder != null) await services.preferences.setBackupFolder(folder);
+    } on PlatformException {
+      messenger.showSnackBar(const SnackBar(content: Text('This folder cannot be used.')));
+    }
+  }
+
+  Widget _backupCard(BuildContext context, UserPreferences prefs, TextStyle? muted) {
+    final folder = prefs.backupFolder;
+    final last = prefs.lastBackup;
+    return _card(context, [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text('Automatic backup', style: context.text.titleMedium),
+        subtitle: Text('One file a day, the last 7 are kept. Not encrypted.', style: muted),
+        value: folder != null,
+        onChanged: (on) => on ? _chooseFolder(context) : AppScope.of(context).preferences.setBackupFolder(null),
+      ),
+      if (folder != null) ...[
+        Text('Folder: ${folder.name}', style: muted),
+        if (prefs.backupFailed)
+          Text(
+            'The last backup failed. Choose the folder again.',
+            style: context.text.bodySmall?.copyWith(color: context.colors.error),
+          )
+        else if (last != null)
+          Text(
+            'Last backup: ${formatDayLabel(context, LocalDate.fromDateTime(last))}, '
+            '${formatTime(context, LocalTime.fromDateTime(last))}',
+            style: muted,
+          ),
+        TextButton(onPressed: () => _chooseFolder(context), child: const Text('Change folder')),
+      ],
+    ]);
+  }
+
   Widget _card(BuildContext context, List<Widget> children) => Card(
     color: context.colors.surfaceContainerLow,
     child: Padding(
@@ -165,11 +205,15 @@ class SettingsScreen extends StatelessWidget {
             Text('A notification if a meal is not logged yet at this time.', style: muted),
             for (final category in reminderMeals) _reminderRow(context, category, prefs.reminders[category]),
           ]),
+          if (AppScope.of(context).backupFolder.supported) ...[
+            const SectionHeader('Backup'),
+            _backupCard(context, prefs, muted),
+          ],
           const SectionHeader('Data'),
           _card(context, [
             Text(
-              'A backup holds your foods, meals, weights and goals. Save it outside the app: deleting the app deletes its '
-              'data. It is not encrypted.',
+              'A backup holds your foods, meals, recipes, weights, water and goals. Save it outside the app: deleting '
+              'the app deletes its data. It is not encrypted.',
               style: muted,
             ),
             Builder(

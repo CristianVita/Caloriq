@@ -15,7 +15,15 @@ enum AppTheme {
 }
 
 class UserPreferences {
-  const UserPreferences({this.theme = AppTheme.system, this.useDynamicColor = false, this.goals, this.reminders = const {}});
+  const UserPreferences({
+    this.theme = AppTheme.system,
+    this.useDynamicColor = false,
+    this.goals,
+    this.reminders = const {},
+    this.backupFolder,
+    this.lastBackup,
+    this.backupFailed = false,
+  });
 
   final AppTheme theme;
   final bool useDynamicColor;
@@ -25,4 +33,9 @@ class UserPreferences {
 
   /// The meals to be reminded of, and when; empty means no reminders.
   final Map<MealCategory, LocalTime> reminders;
+
+  /// Where automatic backups go; null when they are off.
+  final ({String uri, String name})? backupFolder;
+  final DateTime? lastBackup;
+  final bool backupFailed;
 }

@@ -162,7 +162,7 @@ void main() {
     await tap(find.text('Progress'));
     expect(find.text('370 kcal'), findsOneWidget);
     await tap(find.text('Settings'));
-    await tap(find.byType(Switch));
+    await tap(find.descendant(of: find.widgetWithText(Row, 'Dinner'), matching: find.byType(Switch)));
     expect(preferences.value.reminders, {MealCategory.dinner: const LocalTime(20, 0)});
     expect(tester.takeException(), isNull);
   });

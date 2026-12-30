@@ -91,9 +91,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The message is below the cards, out of view until scrolled to.
+  Future<void> expectEmptyToday(WidgetTester tester) async {
+    await tester.scrollUntilVisible(find.text('Your day starts here'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Your day starts here'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('a manual food is logged, edited, copied and deleted', (tester) async {
     await start(tester);
-    expect(find.text('Your day starts here'), findsOneWidget);
+    await expectEmptyToday(tester);
 
     await tap(tester, find.text('Diary'));
     expect(find.text('No meals on this day'), findsOneWidget);
@@ -142,7 +150,7 @@ void main() {
     await back(tester);
     expect(find.text('No meals on this day'), findsOneWidget);
     await back(tester);
-    expect(find.text('Your day starts here'), findsOneWidget);
+    await expectEmptyToday(tester);
     expect(appHandlesBack(), isFalse);
   });
 

@@ -29,6 +29,11 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Calorie statistics on the Progress tab
 - [x] Meal reminders (local notifications)
 - [x] Today screen: calorie ring and macro rings
+- [x] Automatic backup to a chosen folder (Android)
+- [x] Water counter
+- [x] Recipes (ingredients, portions)
+- [x] Home screen widget (Android)
+- [ ] Automatic backup and widget on iPhone
 
 ## Core
 

@@ -4,19 +4,23 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.concurrent.thread
 
 private const val CLAUDE_PACKAGE = "com.anthropic.claude"
 private const val SAVE_FILE_REQUEST = 1001
+private const val PICK_FOLDER_REQUEST = 1002
 
 class MainActivity : FlutterActivity() {
     private val photo get() = File(cacheDir, "photos/meal.jpg")
     private var fileToSave: Pair<ByteArray, MethodChannel.Result>? = null
+    private var folderPick: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -28,6 +32,19 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "saveFile" -> saveFile(call.argument("name")!!, call.argument("bytes")!!, result)
+                "pickFolder" -> pickFolder(result)
+                "writeToFolder" -> writeToFolder(
+                    Uri.parse(call.argument("uri")!!),
+                    call.argument("name")!!,
+                    call.argument("bytes")!!,
+                    call.argument("prefix")!!,
+                    call.argument("keep")!!,
+                    result,
+                )
+                "updateWidget" -> {
+                    CaloriqWidget.save(this, call.arguments as Map<*, *>)
+                    result.success(null)
+                }
                 "openSettings" -> {
                     startActivity(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
@@ -58,6 +75,10 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == PICK_FOLDER_REQUEST) {
+            folderPicked(if (resultCode == Activity.RESULT_OK) data?.data else null)
+            return
+        }
         if (requestCode != SAVE_FILE_REQUEST) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
@@ -73,6 +94,70 @@ class MainActivity : FlutterActivity() {
         runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }
             .onSuccess { result.success(true) }
             .onFailure { result.error("save_failed", it.message, null) }
+    }
+
+    private fun pickFolder(result: MethodChannel.Result) {
+        if (folderPick != null) {
+            result.success(null)
+            return
+        }
+        folderPick = result
+        runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER_REQUEST) }.onFailure {
+            folderPick = null
+            result.error("pick_failed", it.message, null)
+        }
+    }
+
+    /** Keeps the access to the folder across restarts; answers null when the user cancelled. */
+    private fun folderPicked(tree: Uri?) {
+        val result = folderPick ?: return
+        folderPick = null
+        if (tree == null) {
+            result.success(null)
+            return
+        }
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                tree,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            val name = DocumentsContract.getTreeDocumentId(tree).substringAfter(':').ifEmpty { "Phone storage" }
+            mapOf("uri" to tree.toString(), "name" to name)
+        }.onSuccess { result.success(it) }
+            .onFailure { result.error("pick_failed", it.message, null) }
+    }
+
+    /** Writes the file into the folder and deletes the oldest files with the same prefix beyond [keep]. */
+    private fun writeToFolder(
+        tree: Uri,
+        name: String,
+        bytes: ByteArray,
+        prefix: String,
+        keep: Int,
+        result: MethodChannel.Result,
+    ) = thread {
+        runCatching {
+            val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val file = filesIn(tree)[name]
+                ?: DocumentsContract.createDocument(contentResolver, folder, "application/octet-stream", name)!!
+            contentResolver.openOutputStream(file, "wt")!!.use { it.write(bytes) }
+            // The names carry the date, so the newest sort last.
+            filesIn(tree).filterKeys { it.startsWith(prefix) }.toSortedMap().values.toList().dropLast(keep)
+                .forEach { DocumentsContract.deleteDocument(contentResolver, it) }
+        }.onSuccess { runOnUiThread { result.success(null) } }
+            .onFailure { runOnUiThread { result.error("write_failed", it.message, null) } }
+    }
+
+    private fun filesIn(tree: Uri): Map<String, Uri> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        return contentResolver.query(children, columns, null, null, null)!!.use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    put(cursor.getString(1), DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)))
+                }
+            }
+        }
     }
 
     /** Opens the Claude app with the question and possibly a photo. False when the app is not installed. */

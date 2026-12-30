@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/widget_ring"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:contentDescription="@string/widget_ring"
+        android:src="@mipmap/ic_launcher" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_protein"
+            android:text="Protein"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#2563EB"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_carbs"
+            android:text="Carbs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#B45309"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_fat"
+            android:text="Fat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#DB2777"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

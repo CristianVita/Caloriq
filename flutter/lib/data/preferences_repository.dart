@@ -22,6 +22,11 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
   static const _carbs = 'goal_carbs_g';
   static const _fat = 'goal_fat_g';
 
+  static const _backupUri = 'backup_folder_uri';
+  static const _backupName = 'backup_folder_name';
+  static const _backupLast = 'backup_last';
+  static const _backupFailed = 'backup_failed';
+
   static String _reminder(MealCategory category) => 'reminder_${category.dbName}';
 
   static LocalTime? _time(String? text) {
@@ -42,6 +47,12 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
         for (final category in reminderMeals)
           category: ?_time(store.getString(_reminder(category))),
       },
+      backupFolder: switch (store.getString(_backupUri)) {
+        final uri? => (uri: uri, name: store.getString(_backupName) ?? ''),
+        null => null,
+      },
+      lastBackup: DateTime.tryParse(store.getString(_backupLast) ?? ''),
+      backupFailed: store.getBool(_backupFailed) ?? false,
     );
   }
 
@@ -75,6 +86,27 @@ class PreferencesRepository extends ValueNotifier<UserPreferences> {
     } else {
       await _store.setString(_reminder(category), '$time');
     }
+    value = _read(_store);
+  }
+
+  /// Turns automatic backups on into [folder], or off with null. Not part of a backup itself.
+  Future<void> setBackupFolder(({String uri, String name})? folder) async {
+    if (folder == null) {
+      await _store.remove(_backupUri);
+      await _store.remove(_backupName);
+    } else {
+      await _store.setString(_backupUri, folder.uri);
+      await _store.setString(_backupName, folder.name);
+    }
+    await _store.remove(_backupLast);
+    await _store.remove(_backupFailed);
+    value = _read(_store);
+  }
+
+  /// Notes an automatic backup made at [time], or with null that the last one failed.
+  Future<void> setBackupResult(DateTime? time) async {
+    if (time != null) await _store.setString(_backupLast, time.toIso8601String());
+    await _store.setBool(_backupFailed, time == null);
     value = _read(_store);
   }
 

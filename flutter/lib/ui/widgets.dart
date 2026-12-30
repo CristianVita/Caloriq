@@ -254,3 +254,64 @@ Future<bool> confirmDelete(BuildContext context, String title, String body) asyn
       ),
     ) ??
     false;
+
+/// Asks for a positive number, typed with either decimal mark. Null when cancelled.
+Future<double?> askNumber(BuildContext context, {required String title, required String label, String initial = ''}) =>
+    showDialog<double>(
+      context: context,
+      builder: (_) => _NumberDialog(title: title, label: label, initial: initial),
+    );
+
+/// The number typed by the user, or null when it is not a positive one.
+double? positiveNumber(String text) {
+  final value = double.tryParse(text.trim().replaceAll(',', '.'));
+  return value == null || value <= 0 || !value.isFinite ? null : value;
+}
+
+class _NumberDialog extends StatefulWidget {
+  const _NumberDialog({required this.title, required this.label, required this.initial});
+
+  final String title;
+  final String label;
+  final String initial;
+
+  @override
+  State<_NumberDialog> createState() => _NumberDialogState();
+}
+
+class _NumberDialogState extends State<_NumberDialog> {
+  late final _text = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+  var _wrong = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final value = positiveNumber(_text.text);
+    if (value == null) {
+      setState(() => _wrong = true);
+    } else {
+      Navigator.pop(context, value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(labelText: widget.label, errorText: _wrong ? 'Enter a number above 0' : null),
+      onSubmitted: (_) => _done(),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _done, child: const Text('Add')),
+    ],
+  );
+}

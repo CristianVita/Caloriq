@@ -4,13 +4,15 @@ import '../domain/dates.dart';
 import '../domain/food.dart';
 import '../domain/meal.dart';
 import '../domain/nutrition.dart';
+import '../domain/recipe.dart';
 import '../domain/saved_meal.dart';
 import 'app_scope.dart';
 import 'format.dart';
+import 'recipe_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Adds several foods at once to meal [mealId]: the last meal of the same kind, or a saved meal.
+/// Adds to meal [mealId] in one go: the last meal of the same kind, a saved meal, or portions of a recipe.
 class QuickAdd extends StatefulWidget {
   const QuickAdd({super.key, required this.mealId});
 
@@ -23,6 +25,7 @@ class QuickAdd extends StatefulWidget {
 class _QuickAddState extends State<QuickAdd> {
   late final _log = AppScope.of(context).log;
   late final Stream<List<SavedMeal>> _saved = _log.watchSavedMeals();
+  late final Stream<List<Recipe>> _recipes = AppScope.of(context).recipes.watch();
   late Future<({Meal meal, List<FoodEntry> entries})?> _previous = _log.previousMeal(widget.mealId);
   var _adding = false;
 
@@ -47,6 +50,40 @@ class _QuickAddState extends State<QuickAdd> {
       await _log.deleteSavedMeal(meal.id);
     }
   }
+
+  Future<void> _addRecipe(Recipe recipe) async {
+    final count = await askNumber(context, title: recipe.name, label: 'Portions', initial: '1');
+    if (count != null && mounted) await _add([recipe.entry(count)]);
+  }
+
+  void _editRecipe([Recipe? recipe]) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RecipeScreen(recipe: recipe)));
+
+  Future<void> _deleteRecipe(Recipe recipe) async {
+    final recipes = AppScope.of(context).recipes;
+    if (await confirmDelete(context, 'Delete recipe?', '"${recipe.name}" will be removed. Your diary is not changed.')) {
+      await recipes.delete(recipe.id);
+    }
+  }
+
+  Widget _recipeTile(Recipe recipe) => Card(
+    color: context.colors.surfaceContainerLow,
+    margin: const EdgeInsets.only(bottom: Spacing.xs),
+    child: ListTile(
+      leading: Icon(Icons.soup_kitchen_outlined, color: context.colors.primary),
+      title: Text(recipe.name),
+      subtitle: Text('${formatKcal(recipe.perPortion.energyKcal)} per portion'),
+      trailing: PopupMenuButton<bool>(
+        tooltip: 'Recipe options',
+        onSelected: (edit) => edit ? _editRecipe(recipe) : _deleteRecipe(recipe),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: true, child: Text('Edit')),
+          PopupMenuItem(value: false, child: Text('Delete')),
+        ],
+      ),
+      onTap: () => _addRecipe(recipe),
+    ),
+  );
 
   String _summary(List<FoodEntry> entries) {
     final kcal = NutritionTotals.of([for (final e in entries) e.nutrition]).energyKcal;
@@ -74,11 +111,10 @@ class _QuickAddState extends State<QuickAdd> {
       builder: (context, previous) {
         final last = previous.data;
         final meals = saved.data ?? const <SavedMeal>[];
-        if (last == null && meals.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader('Quick add'),
+            if (last != null || meals.isNotEmpty) const SectionHeader('Quick add'),
             if (last != null) _tile(icon: Icons.history, title: _repeatTitle(last.meal), entries: last.entries),
             for (final meal in meals)
               _tile(
@@ -91,6 +127,18 @@ class _QuickAddState extends State<QuickAdd> {
                   icon: const Icon(Icons.delete_outline),
                 ),
               ),
+            const SectionHeader('Recipes'),
+            StreamBuilder(
+              stream: _recipes,
+              builder: (context, recipes) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final recipe in recipes.data ?? const <Recipe>[]) _recipeTile(recipe)],
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(onPressed: _editRecipe, icon: const Icon(Icons.add), label: const Text('New recipe')),
+            ),
           ],
         );
       },

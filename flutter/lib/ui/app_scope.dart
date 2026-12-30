@@ -5,8 +5,11 @@ import '../data/database.dart';
 import '../data/food_catalog_repository.dart';
 import '../data/food_log_repository.dart';
 import '../data/preferences_repository.dart';
+import '../data/recipe_repository.dart';
+import '../data/water_repository.dart';
 import '../data/weight_repository.dart';
 import '../platform/backup_file.dart';
+import '../platform/backup_folder.dart';
 import '../platform/claude_app.dart';
 import '../platform/meal_photo.dart';
 import '../platform/notifications.dart';
@@ -21,16 +24,20 @@ class AppServices {
     this.claude = const ClaudeApp(),
     this.pickPhoto = pickMealPhoto,
     this.backupFile = const BackupFile(),
+    this.backupFolder = const BackupFolder(),
     this.notifications,
   });
 
   final CaloriqDatabase database;
   WeightRepository get weights => WeightRepository(database);
+  WaterRepository get water => WaterRepository(database);
+  RecipeRepository get recipes => RecipeRepository(database);
   final FoodLogRepository log;
   final FoodCatalogRepository catalog;
   final PreferencesRepository preferences;
   final ClaudeApp claude;
   final BackupFile backupFile;
+  final BackupFolder backupFolder;
 
   /// Null where notifications are not available (tests).
   final Notifications? notifications;

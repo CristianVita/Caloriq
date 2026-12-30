@@ -7,6 +7,7 @@ import 'app_scope.dart';
 import 'goals_screen.dart';
 import 'search_screen.dart';
 import 'today_summary.dart';
+import 'water_card.dart';
 import 'widgets.dart';
 
 /// The meal a "+" button adds to: the one usually eaten at this time.
@@ -67,6 +68,7 @@ class _TodayScreenState extends State<TodayScreen> {
           onAdd: () => _push(SearchScreen(mealId: pendingMealNow(LocalDate.fromDateTime(DateTime.now())))),
           children: [
             TodaySummary(totals: snapshot.data ?? NutritionTotals.of(const []), goals: prefs.goals),
+            WaterCard(date: _date),
             prefs.goals == null
                 ? FilledButton(onPressed: () => _push(const GoalsScreen()), child: const Text('Set daily goals'))
                 : TextButton(onPressed: () => _push(const GoalsScreen()), child: const Text('Change daily goals')),

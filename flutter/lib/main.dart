@@ -3,13 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'data/auto_backup.dart';
 import 'data/database.dart';
 import 'data/food_catalog_repository.dart';
 import 'data/food_log_repository.dart';
 import 'data/generic_food_catalog.dart';
 import 'data/preferences_repository.dart';
 import 'data/reminder_scheduler.dart';
+import 'data/widget_updater.dart';
 import 'network/food_database_api.dart';
+import 'platform/backup_folder.dart';
 import 'platform/notifications.dart';
 import 'ui/app.dart';
 import 'ui/app_scope.dart';
@@ -24,6 +27,11 @@ Future<void> main() async {
   final log = FoodLogRepository(database);
   final notifications = Notifications();
   ReminderScheduler(log, preferences, notifications).start();
+  const backupFolder = BackupFolder();
+  if (backupFolder.supported) {
+    AutoBackup(database, preferences, backupFolder).start();
+    WidgetUpdater(database, log, preferences).start();
+  }
   runApp(
     CaloriqApp(
       services: AppServices(

@@ -27,6 +27,10 @@ _Last updated: 2026-12-30_
 - Reminders (Settings, off by default): `domain/reminders.dart`, `data/reminder_scheduler.dart`, `platform/notifications.dart`; 14 days scheduled ahead, rebuilt after each change and on resume. `flutter_local_notifications` pinned to 22.x (23 needs compileSdk 37).
 - Checked: 102 tests, analyze, release build; emulator: repeat, saved meal, prefilled amount, chart, a reminder that fired. Installed on the Android phone; not on iOS; not committed.
 - Today has its own card (`ui/today_summary.dart`): calorie ring, macro rings, macro split; Diary keeps `day_summary.dart`. The user approved it as seen in the dark theme.
+- DB version 7 adds `water_entries` and `recipes`; older APKs cannot be reinstalled.
+- Automatic backup (`data/auto_backup.dart`, SAF folder, one file a day, 7 kept) and widget (`CaloriqWidget.kt`, `data/widget_updater.dart`) are Android only.
+- Water: 250 ml glasses, goal 2000 ml. Recipes: ingredients from saved or basic foods; a portion is logged as an entry without a food row.
+- Checked: 107 tests, analyze, release build, emulator (backup file, water, recipe, widget). Installed on the phone (screen locked, not seen there). Committed and pushed.
 - UI stays in English. UI changes wanted after stage 3 starts go into Flutter only.
 
 ## Latest change (UI redesign, committed locally; installed on the phone 2026-12-29)

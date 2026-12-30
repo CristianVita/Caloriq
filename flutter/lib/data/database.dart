@@ -4,12 +4,12 @@ import 'package:sqflite/sqflite.dart';
 
 /// The local database. The food diary tables are the Kotlin app's Room schema
 /// version 4 (same tables, columns, indices and foreign keys), so its data moves
-/// over row by row. Version 5 adds the weight diary, version 6 the saved meals.
+/// over row by row. Version 5 adds the weight diary, version 6 the saved meals, version 7 water and recipes.
 class CaloriqDatabase {
   CaloriqDatabase._(this.db);
 
   static const fileName = 'caloriq.db';
-  static const version = 6;
+  static const version = 7;
 
   /// The schema of the Kotlin app; its databases and older backups can be imported.
   static const kotlinVersion = 4;
@@ -27,10 +27,16 @@ class CaloriqDatabase {
           }
           await db.execute(_weightTable);
           await db.execute(_savedMealTable);
+          await db.execute(_waterTable);
+          await db.execute(_recipeTable);
         },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 5) await db.execute(_weightTable);
           if (oldVersion < 6) await db.execute(_savedMealTable);
+          if (oldVersion < 7) {
+            await db.execute(_waterTable);
+            await db.execute(_recipeTable);
+          }
         },
       ),
     );
@@ -73,6 +79,13 @@ class CaloriqDatabase {
   /// [items] is the JSON list of the portions' `food_entries` columns.
   static const _savedMealTable =
       'CREATE TABLE saved_meals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, items TEXT NOT NULL)';
+
+  static const _waterTable = 'CREATE TABLE water_entries (date TEXT PRIMARY KEY NOT NULL, ml INTEGER NOT NULL)';
+
+  /// [items] is the JSON list of the ingredients.
+  static const _recipeTable =
+      'CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, '
+      'portions INTEGER NOT NULL, items TEXT NOT NULL)';
 
   static const _schema = [
     'CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, brand TEXT, '

@@ -36,7 +36,8 @@ const _tables = ['foods', 'meals', 'food_entries'];
 
 /// Copies every food, meal and entry of a Kotlin app database (Room version 4),
 /// or of a backup of this app, into [target], keeping the ids. Existing data is
-/// replaced only with [replace]. Weights and saved meals are touched only if the file has them.
+/// replaced only with [replace]. Weights, saved meals, water
+/// and recipes are touched only if the file has them.
 ///
 /// The Kotlin settings live outside its database; the file made for the move
 /// holds them in an extra table `kotlin_prefs (key TEXT, value TEXT)`.
@@ -68,7 +69,7 @@ Future<ImportResult> importKotlinDatabase(
       for (final table in _tables) {
         rows[table] = await source.query(table, orderBy: 'id');
       }
-      for (final table in const ['weight_entries', 'saved_meals']) {
+      for (final table in const ['weight_entries', 'saved_meals', 'water_entries', 'recipes']) {
         if (names.contains(table)) rows[table] = await source.query(table);
       }
       if (names.contains('kotlin_prefs')) {
