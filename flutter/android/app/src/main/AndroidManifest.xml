@@ -8,7 +8,7 @@
     <!-- Barcode scanning is optional: the app stays installable without a camera. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <application
-        android:label="Caloriq Flutter"
+        android:label="Caloriq"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

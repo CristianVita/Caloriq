@@ -7,7 +7,7 @@ _Last updated: 2026-12-30_
 
 ## Flutter port (branch `flutter`, worktree `C:\dev\Caloriq-flutter`)
 - Approved plan: 0 empty app + unsigned iOS IPA, 1 pure logic, 2 data (same schema as Room v4, sqflite) + import, 3 UI, 4 camera + Claude share, 5 move the real data + iOS release.
-- Stage 0: `flutter/` (id `com.caloriq.app`, Android label "Caloriq Flutter", minSdk 26), `.github/workflows/ios.yml`. IPA built by GitHub Actions on each push to `flutter`.
+- Stage 0: `flutter/` (id `com.caloriq.app`, Android label "Caloriq", minSdk 26), `.github/workflows/ios.yml`. IPA built by GitHub Actions on each push to `flutter`.
 - Stage 1: `flutter/lib/domain/` and `test/domain_test.dart`; 40 tests pass, analyze clean.
 - Stage 2: `flutter/lib/data/`, `flutter/lib/network/`; sqflite with the Room v4 schema, repositories, basic foods, Open Food Facts, settings, `importKotlinDatabase` (keeps ids; settings from an extra `kotlin_prefs` table). 85 tests pass, analyze clean, debug APK builds. Online search not tried against the real service; no import of the real phone data yet; no UI wiring or file picker.
 - Stage 3: `flutter/lib/ui/` (no state-management package; `AppScope` passes the repositories, one navigator per tab). "Import database" in Settings (`file_selector`). Added `intl`, `flutter_localizations`, `dynamic_color` 1.8.1 (2.x does not compile with this Flutter). Of the add options only Manual exists until stage 4.
@@ -16,7 +16,7 @@ _Last updated: 2026-12-30_
 - Checked: 93 tests, analyze; release APK on emulator: scan to Open Food Facts to form, camera photo, "Claude not installed", refused permission. Not checked: the real Claude app, gallery picker, torch, anything on iOS (also UPC-E values from Apple's scanner).
 - Data move: copy `caloriq.db` from the debug build with `adb run-as` (no Kotlin change, no uninstall); add goals and theme to the copy; Flutter imports it.
 - Data move done 2026-12-30: Flutter release build installed on the phone next to the Kotlin debug app; database copy imported, day totals and goals match. The Kotlin app is left as a fallback; the two do not sync, and a new import would replace newer entries.
-- iOS test pre-release `v0.1.0-ios-test.2` (IPA from commit 7b7dbad) on GitHub; not yet run on a real iPhone.
+- iOS test pre-release `v0.1.0-ios-test.4` (IPA from commit 82d1d37) on GitHub; not yet run on a real iPhone.
 - Backup: Settings > Export backup / Restore backup (`data/backup.dart`, `platform/backup_file.dart`). One database file with all rows and `kotlin_prefs`, restored by the same code as the Kotlin import; not encrypted. Android uses the system "save as" picker, iOS the share menu. 94 tests, analyze, release build; emulator: export, clear app, restore, export again, identical rows. Not yet on the phone or checked on iOS.
 - Next: user tries Claude round trip and scanning on the phone; feedback from the iPhone tester.
 - Weight tracker (Progress tab): `domain/weight.dart`, `data/weight_repository.dart`, `ui/progress_screen.dart` (own chart, no new dependency). Database version 5 adds `weight_entries`; Kotlin v4 files still import, and files without weights leave them alone. Backups include weights.
