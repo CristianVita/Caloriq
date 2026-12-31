@@ -14,6 +14,17 @@ class ActivityRepository {
     return [for (final row in rows) _entry(row)];
   }
 
+  /// Done activities from [from] to [to], both included, oldest first.
+  Future<List<ActivityEntry>> done(LocalDate from, LocalDate to) async {
+    final rows = await _database.db.query(
+      'activity_entries',
+      where: 'done = 1 AND date BETWEEN ? AND ?',
+      whereArgs: ['$from', '$to'],
+      orderBy: 'date, id',
+    );
+    return [for (final row in rows) _entry(row)];
+  }
+
   Stream<List<ActivityEntry>> watch(LocalDate date) => _database.watch(() => on(date));
 
   /// The latest entry of each activity done lately, newest first.

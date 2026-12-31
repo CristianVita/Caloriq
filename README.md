@@ -55,6 +55,10 @@ build it yourself.
 - A backup file is **not encrypted** and contains your whole diary. Do not share
   it with anyone you would not show the diary to.
 
+**Settings > Export to Excel** makes a table of your meals and sport for the
+last 7 days, 30 days or everything, to send to a nutritionist, for example. Its
+headings are in Romanian.
+
 ## Privacy
 
 Caloriq has no accounts, analytics or ads. The internet is used only when:

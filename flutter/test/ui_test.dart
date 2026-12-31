@@ -184,6 +184,15 @@ void main() {
     expect(notifications.answer.value, isNull);
   });
 
+  testWidgets('exporting an empty period says so', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('Settings'));
+    await tester.scrollUntilVisible(find.text('Export to Excel'), 300, scrollable: find.byType(Scrollable).last);
+    await tap(tester, find.text('Export to Excel'));
+    await tap(tester, find.text('Last 7 days'));
+    expect(find.text('Nothing logged in this period.'), findsOneWidget);
+  });
+
   testWidgets('back closes the screen, then returns to Today, then leaves the app', (tester) async {
     await start(tester);
     bool appHandlesBack() => tester

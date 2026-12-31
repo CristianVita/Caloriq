@@ -36,6 +36,7 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Sport: activity list with search, burned calories, optional add-back
 - [x] One "+" for any day; plan an activity and confirm it afterwards
 - [x] Repeat planned activities and ask by notification
+- [x] Export meals and sport to Excel
 - [ ] Ask for a training data source and import steps and workouts (Health Connect / Apple Health)
 - [ ] Automatic backup and widget on iPhone
 

@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import '../data/backup.dart';
 import '../data/kotlin_import.dart';
+import '../data/report.dart';
+import '../data/xlsx.dart';
 import '../domain/dates.dart';
 import '../domain/meal.dart';
 import '../domain/preferences.dart';
@@ -21,6 +23,49 @@ const appVersion = '0.1.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  /// Meals and sport of a chosen period, as a spreadsheet to send to someone.
+  Future<void> _report(BuildContext button) async {
+    final services = AppScope.of(button);
+    final messenger = ScaffoldMessenger.of(button);
+    final box = button.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    // Zero days means everything.
+    final days = await showDialog<int>(
+      context: button,
+      builder: (context) => SimpleDialog(
+        title: const Text('Export to Excel'),
+        children: [
+          for (final (label, count) in const [('Last 7 days', 7), ('Last 30 days', 30), ('Everything', 0)])
+            SimpleDialogOption(onPressed: () => Navigator.pop(context, count), child: Text(label)),
+        ],
+      ),
+    );
+    if (days == null) return;
+    final today = LocalDate.fromDateTime(DateTime.now());
+    final from = days == 0 ? LocalDate.ofEpochDay(0) : today.plusDays(1 - days);
+    final sheets = buildReport(
+      meals: await services.log.meals(from, today),
+      entries: await services.log.entries(from, today),
+      activities: await services.activities.done(from, today),
+      goals: services.preferences.value.goals,
+      today: today,
+    );
+    if (sheets == null) {
+      messenger.showSnackBar(const SnackBar(content: Text('Nothing logged in this period.')));
+      return;
+    }
+    try {
+      await services.backupFile.share(
+        'caloriq-$today.xlsx',
+        encodeXlsx(sheets),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        origin: origin,
+      );
+    } on PlatformException {
+      messenger.showSnackBar(const SnackBar(content: Text('The file could not be shared.')));
+    }
+  }
 
   /// Saves everything the user entered to a file of their choice.
   Future<void> _export(BuildContext button) async {
@@ -233,6 +278,13 @@ class SettingsScreen extends StatelessWidget {
               builder: (button) => FilledButton(onPressed: () => _export(button), child: const Text('Export backup')),
             ),
             OutlinedButton(onPressed: () => _import(context), child: const Text('Restore backup')),
+          ]),
+          _card(context, [
+            Text('A table of your meals and sport, in Romanian, for example for a nutritionist.', style: muted),
+            Builder(
+              builder: (button) =>
+                  OutlinedButton(onPressed: () => _report(button), child: const Text('Export to Excel')),
+            ),
           ]),
           const SectionHeader('About'),
           _card(context, [
