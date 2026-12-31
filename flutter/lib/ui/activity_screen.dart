@@ -133,6 +133,8 @@ class _ActivityPickerScreenState extends State<ActivityPickerScreen> {
   );
 }
 
+enum _Repeat { once, weekdays, interval }
+
 /// How long and how hard: a new entry, or the one in [entry].
 class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key, required this.date, this.activity, this.entry, this.last, this.name});
@@ -168,8 +170,17 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   Activity? get _activity => widget.activity;
 
-  /// A coming day only takes the sport; how it went is asked afterwards.
-  bool get _planning => (widget.entry?.date ?? widget.date).isAfter(LocalDate.fromDateTime(DateTime.now()));
+  var _repeat = _Repeat.once;
+  late final _days = <int>{widget.date.weekday};
+  final _every = TextEditingController(text: '3');
+  late var _askAt = widget.entry?.askAt ?? const LocalTime(20, 30);
+
+  /// Only a new activity from today on can be repeated.
+  bool get _canRepeat => widget.entry == null && !widget.date.isBefore(LocalDate.fromDateTime(DateTime.now()));
+
+  /// A plan only takes the sport; how it went is asked afterwards.
+  bool get _planning =>
+      _repeat != _Repeat.once || (widget.entry?.date ?? widget.date).isAfter(LocalDate.fromDateTime(DateTime.now()));
 
   /// A planned activity whose day has come.
   bool get _confirming => widget.entry?.done == false && !_planning;
@@ -201,6 +212,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     _minutes.dispose();
     _weight.dispose();
     _kcal.dispose();
+    _every.dispose();
     super.dispose();
   }
 
@@ -222,7 +234,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final minutes = int.tryParse(_minutes.text.trim());
     final kcal = positiveNumber(_kcal.text);
     final planning = _planning;
+    final every = _repeat == _Repeat.interval ? int.tryParse(_every.text.trim()) ?? 0 : 0;
     if (name.isEmpty ||
+        (_repeat == _Repeat.interval && (every < 1 || every > 365)) ||
+        (_repeat == _Repeat.weekdays && _days.isEmpty) ||
         (!planning && (minutes == null || minutes <= 0 || minutes > 24 * 60 || kcal == null || kcal > 20000))) {
       setState(() => _wrong = true);
       return;
@@ -230,6 +245,22 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final typedWeight = positiveNumber(_weight.text);
     if (!planning && _weightKg == null && typedWeight != null && typedWeight < 500) {
       await services.weights.save(WeightEntry(LocalDate.fromDateTime(DateTime.now()), typedWeight));
+    }
+    if (_repeat != _Repeat.once) {
+      await services.activities.addPlan(
+        ActivityPlan(
+          activityId: _activity?.id,
+          name: name,
+          weekdays: every > 0 ? const {} : {..._days},
+          every: every,
+          start: widget.date,
+          askAt: _askAt,
+        ),
+        LocalDate.fromDateTime(DateTime.now()),
+      );
+      await _allowQuestions(services);
+      navigator.pop(true);
+      return;
     }
     await services.activities.save(
       ActivityEntry(
@@ -241,14 +272,49 @@ class _ActivityScreenState extends State<ActivityScreen> {
         minutes: minutes ?? 30,
         kcal: planning ? 0 : kcal!,
         done: !planning,
+        planId: widget.entry?.planId,
+        askAt: planning ? _askAt : widget.entry?.askAt,
       ),
     );
+    if (planning) await _allowQuestions(services);
+    navigator.pop(true);
+  }
+
+  /// Asks for the notification permission the question needs.
+  Future<void> _allowQuestions(AppServices services) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await services.notifications?.requestPermission() == false) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Notifications are off, so you will not be asked. Confirm from Today.')),
+      );
+    }
+  }
+
+  /// "I didn't go": only this day is removed.
+  Future<void> _skip() async {
+    final navigator = Navigator.of(context);
+    await AppScope.of(context).activities.delete(widget.entry!.id);
     navigator.pop(true);
   }
 
   Future<void> _delete() async {
+    final entry = widget.entry!;
+    if (entry.planId == null || entry.done) return _skip();
+    final activityLog = AppScope.of(context).activities;
     final navigator = Navigator.of(context);
-    await AppScope.of(context).activities.delete(widget.entry!.id);
+    final following = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete a repeated activity'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Only this day')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('This and all following')),
+        ],
+      ),
+    );
+    if (following == null) return;
+    await (following ? activityLog.deleteFrom(entry) : activityLog.delete(entry.id));
     navigator.pop(true);
   }
 
@@ -268,6 +334,55 @@ class _ActivityScreenState extends State<ActivityScreen> {
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Name'),
+          ),
+        if (_canRepeat) ...[
+          Text('Repeat', style: context.text.titleSmall),
+          Wrap(
+            spacing: Spacing.sm,
+            children: [
+              for (final (value, label) in const [
+                (_Repeat.once, 'Once'),
+                (_Repeat.weekdays, 'Weekdays'),
+                (_Repeat.interval, 'Every N days'),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _repeat == value,
+                  onSelected: (_) => setState(() => _repeat = value),
+                ),
+            ],
+          ),
+          if (_repeat == _Repeat.weekdays)
+            Wrap(
+              spacing: 4,
+              children: [
+                for (final (index, label) in const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].indexed)
+                  FilterChip(
+                    label: Text(label),
+                    showCheckmark: false,
+                    // Narrow, so that the week fits on one line.
+                    padding: EdgeInsets.zero,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    selected: _days.contains(index + 1),
+                    onSelected: (on) => setState(() => on ? _days.add(index + 1) : _days.remove(index + 1)),
+                  ),
+              ],
+            ),
+          if (_repeat == _Repeat.interval)
+            TextField(
+              controller: _every,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Every how many days'),
+            ),
+        ],
+        if (_planning)
+          OutlinedButton.icon(
+            onPressed: () async {
+              final picked = await pickTime(context, _askAt);
+              if (picked != null && mounted) setState(() => _askAt = picked);
+            },
+            icon: const Icon(Icons.notifications_outlined),
+            label: Text('Ask me at ${formatTime(context, _askAt)}'),
           ),
         if (_planning)
           Text(
@@ -318,11 +433,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
           ),
         if (_wrong)
           Text(
-            'Fill in the name, the minutes and the calories.',
+            _planning ? 'Fill in the name and the days.' : 'Fill in the name, the minutes and the calories.',
             style: context.text.bodySmall?.copyWith(color: context.colors.error),
           ),
         FilledButton(onPressed: _save, child: Text(_planning ? 'Plan' : 'Save')),
-        if (_confirming) TextButton(onPressed: _delete, child: const Text("I didn't go")),
+        if (_confirming) TextButton(onPressed: _skip, child: const Text("I didn't go")),
       ],
     );
   }

@@ -33,3 +33,12 @@ List<Reminder> upcomingReminders(
             Reminder(day * MealCategory.values.length + category.index, category, at),
   ];
 }
+
+/// Asks whether the planned activity [entryId] happened.
+class ActivityQuestion {
+  const ActivityQuestion(this.entryId, this.name, this.at);
+
+  final int entryId;
+  final String name;
+  final DateTime at;
+}

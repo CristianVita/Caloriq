@@ -5,12 +5,13 @@ import 'package:sqflite/sqflite.dart';
 /// The local database. The food diary tables are the Kotlin app's Room schema
 /// version 4 (same tables, columns, indices and foreign keys), so its data moves
 /// over row by row. Version 5 adds the weight diary, version 6 the saved meals, version 7
-/// water and recipes, version 8 activities, version 9 planned activities.
+/// water and recipes, version 8 activities, version 9 planned activities,
+/// version 10 repeating plans.
 class CaloriqDatabase {
   CaloriqDatabase._(this.db);
 
   static const fileName = 'caloriq.db';
-  static const version = 9;
+  static const version = 10;
 
   /// The schema of the Kotlin app; its databases and older backups can be imported.
   static const kotlinVersion = 4;
@@ -31,6 +32,7 @@ class CaloriqDatabase {
           await db.execute(_waterTable);
           await db.execute(_recipeTable);
           await db.execute(_activityTable);
+          await db.execute(_planTable);
         },
         onUpgrade: (db, oldVersion, _) async {
           if (oldVersion < 5) await db.execute(_weightTable);
@@ -40,10 +42,15 @@ class CaloriqDatabase {
             await db.execute(_recipeTable);
           }
           if (oldVersion < 8) await db.execute(_activityTable);
-          // The table created above already has the column.
+          // The table created above already has the newer columns.
           if (oldVersion == 8) {
             await db.execute('ALTER TABLE activity_entries ADD COLUMN done INTEGER NOT NULL DEFAULT 1');
           }
+          if (oldVersion == 8 || oldVersion == 9) {
+            await db.execute('ALTER TABLE activity_entries ADD COLUMN plan INTEGER');
+            await db.execute('ALTER TABLE activity_entries ADD COLUMN ask_at TEXT');
+          }
+          if (oldVersion < 10) await db.execute(_planTable);
         },
       ),
     );
@@ -97,7 +104,14 @@ class CaloriqDatabase {
   /// [activity] is null for one the user named.
   static const _activityTable =
       'CREATE TABLE activity_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, date TEXT NOT NULL, activity TEXT, '
-      'name TEXT NOT NULL, level TEXT NOT NULL, minutes INTEGER NOT NULL, kcal REAL NOT NULL, done INTEGER NOT NULL DEFAULT 1)';
+      'name TEXT NOT NULL, level TEXT NOT NULL, minutes INTEGER NOT NULL, kcal REAL NOT NULL, done INTEGER NOT NULL DEFAULT 1, '
+      'plan INTEGER, ask_at TEXT)';
+
+  /// [weekdays] is a bit per day, Monday first. [generated] is the last day already added to the diary.
+  static const _planTable =
+      'CREATE TABLE activity_plans (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, activity TEXT, name TEXT NOT NULL, '
+      'weekdays INTEGER NOT NULL, every INTEGER NOT NULL, start TEXT NOT NULL, generated TEXT NOT NULL, '
+      'ask_at TEXT NOT NULL)';
 
   static const _schema = [
     'CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, brand TEXT, '

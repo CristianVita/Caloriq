@@ -45,6 +45,8 @@ class ActivityEntry {
     required this.minutes,
     required this.kcal,
     this.done = true,
+    this.planId,
+    this.askAt,
   });
 
   final int id;
@@ -57,6 +59,39 @@ class ActivityEntry {
 
   /// False for an activity planned ahead and not yet confirmed.
   final bool done;
+
+  /// The repeating plan it comes from, if any.
+  final int? planId;
+
+  /// When to ask whether a planned activity happened.
+  final LocalTime? askAt;
+}
+
+/// An activity repeated on some weekdays, or every [every] days from [start].
+class ActivityPlan {
+  const ActivityPlan({
+    required this.activityId,
+    required this.name,
+    this.weekdays = const {},
+    this.every = 0,
+    required this.start,
+    required this.askAt,
+  });
+
+  final String? activityId;
+  final String name;
+
+  /// 1 is Monday. Used when [every] is zero.
+  final Set<int> weekdays;
+  final int every;
+  final LocalDate start;
+  final LocalTime askAt;
+
+  /// The days of the plan from [from] to [to], both included.
+  List<LocalDate> dates(LocalDate from, LocalDate to) => [
+    for (var day = from.isBefore(start) ? start : from; !day.isAfter(to); day = day.plusDays(1))
+      if (every > 0 ? (day.epochDay - start.epochDay) % every == 0 : weekdays.contains(day.weekday)) day,
+  ];
 }
 
 List<ActivityLevel> _one(double met) => [(label: '', met: met)];

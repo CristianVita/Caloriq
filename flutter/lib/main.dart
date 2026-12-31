@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'data/activity_repository.dart';
 import 'data/auto_backup.dart';
 import 'data/database.dart';
 import 'data/food_catalog_repository.dart';
@@ -26,7 +27,8 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final log = FoodLogRepository(database);
   final notifications = Notifications();
-  ReminderScheduler(log, preferences, notifications).start();
+  ReminderScheduler(log, preferences, ActivityRepository(database), notifications).start();
+  notifications.listen();
   const backupFolder = BackupFolder();
   if (backupFolder.supported) {
     AutoBackup(database, preferences, backupFolder).start();

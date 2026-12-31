@@ -2,7 +2,10 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../domain/activity.dart';
 import '../domain/preferences.dart';
+import '../platform/notifications.dart';
+import 'activity_screen.dart';
 import 'app_scope.dart';
 import 'diary_screen.dart';
 import 'progress_screen.dart';
@@ -62,6 +65,48 @@ class _AppShellState extends State<AppShell> {
   final _visited = {0};
   var _current = 0;
   late final _observers = List.generate(_tabs.length, (_) => _HistoryObserver(_historyChanged));
+
+  Notifications? _notifications;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_notifications != null) return;
+    _notifications = AppScope.of(context).notifications;
+    _notifications?.answer.addListener(_answered);
+    // The app may have been opened by the answer.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _answered());
+  }
+
+  @override
+  void dispose() {
+    _notifications?.answer.removeListener(_answered);
+    super.dispose();
+  }
+
+  Future<void> _answered() async {
+    final answer = _notifications?.answer.value;
+    if (answer == null || !mounted) return;
+    _notifications!.answer.value = null;
+    final activityLog = AppScope.of(context).activities;
+    final entry = await activityLog.byId(answer.entryId);
+    // Already confirmed or removed in the app.
+    final navigator = _navigators[_current].currentState;
+    if (entry == null || entry.done || navigator == null) return;
+    if (answer.didNotGo) {
+      await activityLog.delete(entry.id);
+      return;
+    }
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ActivityScreen(
+          date: entry.date,
+          activity: activities.where((a) => a.id == entry.activityId).firstOrNull,
+          entry: entry,
+        ),
+      ),
+    );
+  }
 
   void _historyChanged() {
     // Routes change while widgets are building, so update afterwards.

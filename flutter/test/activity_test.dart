@@ -109,6 +109,43 @@ void main() {
     expect((await ActivityRepository(upgraded).on(day)).single.done, isTrue);
   });
 
+  test('a plan lands on its weekdays or every few days', () {
+    ActivityPlan plan({Set<int> weekdays = const {}, int every = 0}) => ActivityPlan(
+      activityId: 'aikido',
+      name: 'Aikido',
+      weekdays: weekdays,
+      every: every,
+      start: day, // a Tuesday
+      askAt: const LocalTime(20, 30),
+    );
+    expect(plan(weekdays: {2, 4}).dates(day, day.plusDays(7)), [day, day.plusDays(2), day.plusDays(7)]);
+    expect(plan(every: 3).dates(day.plusDays(1), day.plusDays(7)), [day.plusDays(3), day.plusDays(6)]);
+  });
+
+  test('a repeated activity fills the coming weeks once and can be stopped', () async {
+    final repository = ActivityRepository(database);
+    await repository.addPlan(
+      ActivityPlan(activityId: 'aikido', name: 'Aikido', every: 7, start: day, askAt: const LocalTime(20, 30)),
+      day,
+    );
+    var planned = await repository.planned(day);
+    expect(planned.length, ActivityRepository.planHorizonDays ~/ 7 + 1);
+    expect((planned.first.done, planned.first.askAt), (false, const LocalTime(20, 30)));
+    expect(await repository.recent(), isEmpty);
+
+    // A skipped day does not come back.
+    await repository.delete(planned.first.id);
+    await repository.extendPlans(day);
+    expect((await repository.on(day)), isEmpty);
+    await repository.extendPlans(day.plusDays(7));
+    expect((await repository.planned(day)).length, planned.length);
+
+    await repository.deleteFrom((await repository.planned(day))[1]);
+    expect((await repository.planned(day)).length, 1);
+    await repository.extendPlans(day.plusDays(70));
+    expect((await repository.planned(day)).length, 1);
+  });
+
   test('a backup carries the activities and the setting', () async {
     final preferences = await PreferencesRepository.load();
     await preferences.setAddBurned(true);

@@ -11,6 +11,7 @@ import 'package:caloriq/domain/food.dart';
 import 'package:caloriq/domain/weight.dart';
 import 'package:caloriq/domain/preferences.dart';
 import 'package:caloriq/network/food_database_api.dart';
+import 'package:caloriq/platform/notifications.dart';
 import 'package:caloriq/ui/app.dart';
 import 'package:caloriq/ui/app_scope.dart';
 import 'package:caloriq/ui/settings_screen.dart';
@@ -33,7 +34,7 @@ void main() {
 
   late AppServices services;
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(WidgetTester tester, {Notifications? notifications}) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -49,6 +50,7 @@ void main() {
         GenericFoodCatalog(() async => File(GenericFoodCatalog.asset).readAsStringSync()),
       ),
       preferences: await PreferencesRepository.load(),
+      notifications: notifications,
     );
     await tester.pumpWidget(CaloriqApp(services: services));
     await tester.pumpAndSettle();
@@ -159,6 +161,27 @@ void main() {
     expect((entry.done, entry.level), (true, 'Hard'));
     expect(entry.kcal, greaterThan(0));
     expect(find.text('Confirm'), findsNothing);
+  });
+
+  testWidgets('the answer to the notification removes the session or asks how it went', (tester) async {
+    final notifications = Notifications();
+    await start(tester, notifications: notifications);
+    final today = LocalDate.fromDateTime(DateTime.now());
+    for (final name in ['Aikido', 'Judo']) {
+      await services.activities.save(
+        ActivityEntry(date: today, activityId: name.toLowerCase(), name: name, minutes: 30, kcal: 0, done: false),
+      );
+    }
+    final entries = await services.activities.on(today);
+
+    notifications.answer.value = (entryId: entries.first.id, didNotGo: true);
+    await tester.pumpAndSettle();
+    expect((await services.activities.on(today)).single.name, 'Judo');
+
+    notifications.answer.value = (entryId: entries.last.id, didNotGo: false);
+    await tester.pumpAndSettle();
+    expect(find.text("I didn't go"), findsOneWidget);
+    expect(notifications.answer.value, isNull);
   });
 
   testWidgets('back closes the screen, then returns to Today, then leaves the app', (tester) async {

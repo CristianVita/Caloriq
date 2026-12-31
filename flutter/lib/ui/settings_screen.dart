@@ -225,8 +225,8 @@ class SettingsScreen extends StatelessWidget {
           const SectionHeader('Data'),
           _card(context, [
             Text(
-              'A backup holds your foods, meals, recipes, activities, weights, water and goals. Save it outside the app: deleting '
-              'the app deletes its data. It is not encrypted.',
+              'A backup holds your foods, meals, recipes, activities, weights, water and goals. Keep a copy somewhere else, in '
+              'case you lose the phone or delete the app. It is not encrypted.',
               style: muted,
             ),
             Builder(
@@ -244,8 +244,12 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your data stays on this device', style: context.text.titleMedium),
-                      Text('Caloriq needs no account, subscription or cloud service.', style: muted),
+                      Text('No account, no subscription', style: context.text.titleMedium),
+                      Text(
+                        'Your diary is kept on your phone. Food searches and barcodes go to Open Food Facts. '
+                        "Your phone's own backup (Google or iCloud) may keep a copy.",
+                        style: muted,
+                      ),
                     ],
                   ),
                 ),

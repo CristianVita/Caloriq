@@ -35,8 +35,8 @@ starts. Everything listed under "Core" works offline with no account.
 - [x] Home screen widget (Android)
 - [x] Sport: activity list with search, burned calories, optional add-back
 - [x] One "+" for any day; plan an activity and confirm it afterwards
-- [ ] Repeat planned activities and ask by notification
-- [ ] Steps and workouts from Health Connect / Apple Health
+- [x] Repeat planned activities and ask by notification
+- [ ] Ask for a training data source and import steps and workouts (Health Connect / Apple Health)
 - [ ] Automatic backup and widget on iPhone
 
 ## Core

@@ -69,7 +69,8 @@ Future<ImportResult> importKotlinDatabase(
       for (final table in _tables) {
         rows[table] = await source.query(table, orderBy: 'id');
       }
-      for (final table in const ['weight_entries', 'saved_meals', 'water_entries', 'recipes', 'activity_entries']) {
+      const optional = ['weight_entries', 'saved_meals', 'water_entries', 'recipes', 'activity_entries', 'activity_plans'];
+      for (final table in optional) {
         if (names.contains(table)) rows[table] = await source.query(table);
       }
       if (names.contains('kotlin_prefs')) {

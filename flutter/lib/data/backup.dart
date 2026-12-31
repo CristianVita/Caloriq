@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database.dart';
 
-const _tables = ['foods', 'meals', 'food_entries', 'weight_entries', 'saved_meals', 'water_entries', 'recipes', 'activity_entries'];
+const _tables = ['foods', 'meals', 'food_entries', 'weight_entries', 'saved_meals', 'water_entries', 'recipes', 'activity_entries', 'activity_plans'];
 
 /// Everything the user entered, as one database file that "Restore backup"
 /// reads: every food, meal, entry, weight,

@@ -4,12 +4,15 @@ import '../domain/dates.dart';
 import '../domain/meal.dart';
 import '../domain/reminders.dart';
 import '../platform/notifications.dart';
+import 'activity_repository.dart';
 import 'food_log_repository.dart';
 import 'preferences_repository.dart';
 
 /// Keeps the scheduled notifications in step with the settings and the diary.
 class ReminderScheduler {
-  ReminderScheduler(this._log, this._preferences, this._notifications);
+  ReminderScheduler(this._log, this._preferences, this._activities, this._notifications);
+
+  final ActivityRepository _activities;
 
   final FoodLogRepository _log;
   final PreferencesRepository _preferences;
@@ -40,6 +43,15 @@ class ReminderScheduler {
       for (final e in await _log.entries(from, to))
         if (meals[e.mealId] case final meal?) (meal.date, meal.category),
     };
-    await _notifications.replaceAll(upcomingReminders(times, logged, now));
+    final reminders = upcomingReminders(times, logged, now);
+
+    await _activities.extendPlans(from);
+    final questions = [
+      for (final entry in await _activities.planned(from))
+        if (entry.date.atTime(entry.askAt!) case final at when at.isAfter(now))
+          ActivityQuestion(entry.id, entry.name, at),
+    ];
+    // iOS keeps at most 64 pending notifications.
+    await _notifications.replaceAll(reminders, questions.take(64 - reminders.length).toList());
   }
 }
